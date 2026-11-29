@@ -87,7 +87,7 @@ const BELUSHIS = "Belushi's Berlin Mitte, Berlin";
 const VENUES = {
   '26.11.2026': BELUSHIS,
   '10.12.2026': CASTLE,
-  '22.12.2026': BELUSHIS,
+  '23.12.2026': BELUSHIS,
   '29.12.2026': CASTLE,
 };
 const GAME_HOURS = 3;

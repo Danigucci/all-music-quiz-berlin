@@ -86,7 +86,7 @@ const gameMeta = {
   game6: { n: 5, date: '12.11.2026', name: 'Romantik Collection' },
   game7: { n: 6, date: '26.11.2026', name: 'Музыка в кино' },
   game8: { n: 7, date: '10.12.2026', name: 'Музыкальный алфавит' },
-  game9: { n: 8, date: '22.12.2026', name: 'Вокруг света' },
+  game9: { n: 8, date: '23.12.2026', name: 'Вокруг света' },
   game10: { n: 9, date: '29.12.2026', name: 'Новогодний музыкальный микс' },
 };
 
