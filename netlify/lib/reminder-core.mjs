@@ -11,7 +11,7 @@ export const SCHEDULE = {
   '2026-11-12': { number: 5, name: 'Romantik Collection', time: '19:00', venue: THE_CASTLE },
   '2026-11-26': { number: 6, name: 'Музыка в кино', time: '19:00', venue: BELUSHIS },
   '2026-12-10': { number: 7, name: 'Музыкальный алфавит', time: '19:00', venue: THE_CASTLE },
-  '2026-12-23': { number: 8, name: 'Вокруг света', time: '19:00', venue: BELUSHIS },
+  '2026-12-22': { number: 8, name: 'Вокруг света', time: '19:00', venue: BELUSHIS },
   '2026-12-29': { number: 9, name: 'Новогодний музыкальный микс', time: '19:00', venue: THE_CASTLE },
 };
 
