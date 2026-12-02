@@ -3,7 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KAIFZEIT • Berlin · Больше, чем квиз</title>
+<title>Музыкальный квиз в Берлине на русском — KAIFZEIT Music</title>
+<meta name="description" content="Музыкальный квиз на русском в Берлине: 7 туров, 110+ песен, команды до 10 человек. Каждые две недели в Mitte (The Castle, Belushi’s). 15€ с человека. Записывай команду онлайн.">
+<link rel="canonical" href="https://kaifzeit.com/music">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KAIFZEIT">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="Музыкальный квиз в Берлине на русском — KAIFZEIT Music">
+<meta property="og:description" content="Музыкальный квиз на русском в Берлине: 7 туров, 110+ песен, команды до 10 человек. Каждые две недели в Mitte (The Castle, Belushi’s). 15€ с человека. Записывай команду онлайн.">
+<meta property="og:image" content="https://kaifzeit.com/brand/kaifzeit-music-logo.png">
+<meta property="og:url" content="https://kaifzeit.com/music">
 <link rel="stylesheet" href="css/tailwind.css">
 <link rel="stylesheet" href="css/fontawesome.css">
 <style>
@@ -889,6 +898,45 @@ document.getElementById('subscribe-form').addEventListener('submit', async (e) =
     btn.disabled = false;
   }
 });
+</script>
+<!-- SEO: schema.org events built from the registration list (keeps itself up to date) -->
+<script>
+(function () {
+  try {
+    var venues = {
+      castle: { "@type": "Place", "name": "The Castle Berlin Mitte",
+        "address": { "@type": "PostalAddress", "streetAddress": "Invalidenstraße 129", "postalCode": "10115", "addressLocality": "Berlin", "addressCountry": "DE" } },
+      belushi: { "@type": "Place", "name": "Belushi's Berlin (Mitte)",
+        "address": { "@type": "PostalAddress", "addressLocality": "Berlin-Mitte", "addressCountry": "DE" } }
+    };
+    var now = new Date(), events = [];
+    document.querySelectorAll('select[name="game"] option[data-datetime]').forEach(function (o) {
+      var start = new Date(o.getAttribute('data-datetime'));
+      if (isNaN(start) || start < now) return;
+      var label = o.textContent || '';
+      var title = (label.split(' — ')[1] || 'Музыкальный квиз').split(' · ')[0].trim();
+      var venue = /Belushi/i.test(label) ? venues.belushi : venues.castle;
+      events.push({
+        "@context": "https://schema.org", "@type": "Event",
+        "name": "KAIFZEIT Music — " + title + " · музыкальный квиз в Берлине",
+        "description": "Музыкальный квиз на русском в Берлине: 7 туров, 110+ песен, команды до 10 человек.",
+        "startDate": o.getAttribute('data-datetime'),
+        "eventStatus": "https://schema.org/EventScheduled",
+        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+        "inLanguage": "ru",
+        "location": venue,
+        "image": ["https://kaifzeit.com/brand/kaifzeit-music-logo.png"],
+        "organizer": { "@type": "Organization", "name": "KAIFZEIT", "url": "https://kaifzeit.com" },
+        "offers": { "@type": "Offer", "price": "15", "priceCurrency": "EUR", "availability": "https://schema.org/InStock", "url": "https://kaifzeit.com/music" }
+      });
+    });
+    if (!events.length) return;
+    var el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.text = JSON.stringify(events);
+    document.head.appendChild(el);
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
