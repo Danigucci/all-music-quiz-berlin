@@ -1,0 +1,86 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Запись на музыкальный квиз · KAIFZEIT</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/kz.css"><meta name="robots" content="noindex"></head><body>
+<header class="top"><div class="wrap nav"><a class="brand" href="../index.html">KAIFZEIT<small>BERLIN · MUSIC QUIZ</small></a><nav class="navlinks" id="navigation" aria-label="Навигация"><a href="index.html#schedule">Ближайшие игры</a><a href="register.html" aria-current=page>Запись</a><a href="results.html">Результаты</a><a href="seasons.html">Сезоны</a><a href="playlists.html">Плейлисты</a><a href="index.html#social">Соцсети</a></nav><a class="switch" href="../sport/index.html">Sport <span class="arr">→</span></a><a class="button small" href="register.html">Хочу на игру</a><button class="menu" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false">Меню</button></div></header>
+<main><section class="page-head wrap"><div class="eyebrow">Запись на игру</div><h1>Записать <span style="color:var(--pink)">команду</span></h1><p class=lead>Оставь заявку — организаторы свяжутся с тобой и подтвердят место. Можно прийти одному или вдвоём: поможем найти команду.</p></section>
+<section class="section wrap"><div class="grid2" style="align-items:start">
+<form class="card form" id="reg" name="registration" method="POST" data-netlify="true" netlify-honeypot="botcheck" novalidate>
+  <input type="hidden" name="form-name" value="registration">
+  <input type="hidden" name="subject" id="subj" value="Новая регистрация на Kaifzeit Quiz">
+  <p class="hidden"><label>Не заполняйте это поле: <input name="botcheck"></label></p>
+  <input type="hidden" name="no_team" id="no_team" value="">
+  <label class="check toggle-card"><input type="checkbox" id="solo"><span><b style="color:var(--fg)">Я/мы без команды</b> (максимум 2 человека)<br>Прошу подсадить к кому-нибудь</span></label>
+  <div class="field" id="team-f"><label for="team">Название команды</label><input class="input" id="team" name="team" maxlength="50" placeholder="Например: Ноты решают" autocomplete="off"></div>
+  <div class="grid2" style="gap:16px">
+    <div class="field"><label for="cap" id="cap-l">Имя капитана</label><input class="input" id="cap" name="captain" placeholder="Ваше имя" autocomplete="given-name"></div>
+    <div class="field"><label for="ppl" id="ppl-l">Число игроков</label><input class="input" id="ppl" name="players" type="number" inputmode="numeric" min="2" max="10" placeholder="2–10"></div>
+  </div>
+  <div class="field"><label for="tg">Telegram @</label><input class="input" id="tg" name="contact" placeholder="@username" autocomplete="off"></div>
+  <div class="field"><label for="em">E-mail</label><input class="input" id="em" name="email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+  <div class="field"><label for="game">На какую игру записаться</label><select class="select" id="game" name="game" style="width:100%"><option value="29.10.2026, 19:00 — Halloween Music Party" data-datetime="2026-10-29T19:00:00+01:00" data-remove-at="2026-10-29T18:30:00+01:00" data-n="4" data-title="Halloween Music Party" data-place="The Castle">29.10.2026, 19:00 — Игра #4: Halloween Music Party · The Castle</option><option value="12.11.2026, 19:00 — Romantik Collection" data-datetime="2026-11-12T18:00:00+01:00" data-remove-at="2026-11-12T18:00:00+01:00" data-n="5" data-title="Romantik Collection" data-place="The Castle">12.11.2026, 19:00 — Игра #5: Romantik Collection · The Castle</option><option value="26.11.2026, 19:00 — Музыка в кино" data-datetime="2026-11-26T19:00:00+01:00" data-remove-at="2026-11-26T18:00:00+01:00" data-n="6" data-title="Музыка в кино" data-place="Belushi&#x27;s Berlin (Mitte)">26.11.2026, 19:00 — Игра #6: Музыка в кино · Belushi&#x27;s Berlin (Mitte)</option><option value="10.12.2026, 19:00 — Музыкальный алфавит" data-datetime="2026-12-10T19:00:00+01:00" data-n="7" data-title="Музыкальный алфавит" data-place="The Castle">10.12.2026, 19:00 — Игра #7: Музыкальный алфавит · The Castle</option><option value="22.12.2026, 19:00 — Вокруг света" data-datetime="2026-12-22T19:00:00+01:00" data-n="8" data-title="Вокруг света" data-place="Belushi&#x27;s Berlin (Mitte)">22.12.2026, 19:00 — Игра #8: Вокруг света · Belushi&#x27;s Berlin (Mitte)</option><option value="29.12.2026, 19:00 — Новогодний музыкальный микс" data-datetime="2026-12-29T19:00:00+01:00" data-n="9" data-title="Новогодний музыкальный микс" data-place="The Castle">29.12.2026, 19:00 — Игра #9: Новогодний музыкальный микс · The Castle</option><option value="15.01.2027, 19:00 — Всё на А" data-datetime="2027-01-15T19:00:00+01:00" data-n="10" data-title="Всё на А" data-place="Belushi&#x27;s Berlin (Mitte)">15.01.2027, 19:00 — Игра #10: Всё на А · Belushi&#x27;s Berlin (Mitte)</option><option value="29.01.2027, 19:00 — Рок" data-datetime="2027-01-29T19:00:00+01:00" data-n="11" data-title="Рок" data-place="Belushi&#x27;s Berlin (Mitte)">29.01.2027, 19:00 — Игра #11: Рок · Belushi&#x27;s Berlin (Mitte)</option><option value="12.02.2027, 19:00 — День влюблённых" data-datetime="2027-02-12T19:00:00+01:00" data-n="12" data-title="День влюблённых" data-place="Belushi&#x27;s Berlin (Mitte)">12.02.2027, 19:00 — Игра #12: День влюблённых · Belushi&#x27;s Berlin (Mitte)</option><option value="26.02.2027, 19:00 — Хиты 80х" data-datetime="2027-02-26T19:00:00+01:00" data-n="13" data-title="Хиты 80х" data-place="Belushi&#x27;s Berlin (Mitte)">26.02.2027, 19:00 — Игра #13: Хиты 80х · Belushi&#x27;s Berlin (Mitte)</option></select></div>
+  <label class="check"><input type="checkbox" id="terms" name="terms_accepted"><span>Я согласен(-на) с <a href="../info/teilnahmebedingungen.html">условиями участия</a> и <a href="../info/datenschutz.html">политикой конфиденциальности</a></span></label>
+  <label class="check"><input type="checkbox" id="news" name="newsletter_optin" value="yes"><span>Хочу получать анонсы новых игр на e-mail. Отписаться можно в любой момент.</span></label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="button" type="submit" id="sbtn" style="width:100%">Отправить заявку</button>
+</form>
+<div class="form" style="gap:24px">
+  <div class="card hi" id="game-card"></div>
+  <div class="card"><h3>Как это работает</h3>
+    <p class="muted" style="margin:0 0 10px">1. Отправляешь заявку — приходит письмо с подтверждением и кнопкой «Добавить в календарь».</p>
+    <p class="muted" style="margin:0 0 10px">2. За два дня до игры напомним о ней на e-mail.</p>
+    <p class="muted" style="margin:0">3. Приходишь к 19:00, садишься за свой стол — и играем 7 туров только про музыку.</p></div>
+  <div class="card hidden" id="done"><div class="eyebrow">Заявка отправлена 🎉</div><h3 style="margin-top:12px" id="done-t"></h3><p class="muted" id="done-p" style="margin:0"></p></div>
+</div></div></section></main>
+<footer class="foot wrap"><div class="footer"><a class="brand" href="../index.html">KAIFZEIT</a><a href="../music/index.html">Музыкальный квиз</a><a href="../sport/index.html">Спортивный квиз</a><a href="../music/playlists.html">Плейлисты</a><a href="https://instagram.com/kaifzeitmusic">Instagram</a><a href="https://t.me/kaifzeitquiz">Telegram</a></div>
+<div class="footer-bottom"><span>© 2026 KAIFZEIT Berlin</span><a href="../info/impressum.html">Импрессум</a><a href="../info/datenschutz.html">Конфиденциальность</a><a href="../info/teilnahmebedingungen.html">Условия участия</a><a href="../screens/index.html">Для ведущего</a></div></footer>
+<script>
+{const m=document.querySelector('.menu'),n=document.getElementById('navigation');m.addEventListener('click',()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',String(o))});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>n.classList.remove('open')))}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+const g=document.getElementById('game'),solo=document.getElementById('solo'),card=document.getElementById('game-card');
+const now=new Date();[...g.options].forEach(o=>{if(o.dataset.removeAt&&new Date(o.dataset.removeAt)<=now)o.remove();else if(new Date(o.dataset.datetime)<now)o.remove()});
+const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+function berlinOff(d){const t=new Date(d+'T18:00:00Z');return +t.toLocaleString('en-US',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'})-18}
+let cdTimer;function countdown(d){clearInterval(cdTimer);const el=document.getElementById('cd');if(!el)return;
+ const target=Date.parse(`${d}T19:00:00+0${berlinOff(d)}:00`);
+ const L=[['день','дня','дней'],['час','часа','часов'],['минута','минуты','минут'],['секунда','секунды','секунд']],pl=(n,f)=>f[n%10==1&&n%100!=11?0:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?1:2];
+ const tick=()=>{let s=Math.floor((target-Date.now())/1000);
+  if(s<=0){el.innerHTML='<p class="cd-live">Игра уже идёт — ждём тебя за столом!</p>';clearInterval(cdTimer);return}
+  const v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
+  el.innerHTML='<div class="cd-label">До начала игры</div><div class="cd-row">'+v.map((x,i)=>`<div class="cd-box"><b>${String(x).padStart(2,'0')}</b><span>${pl(x,L[i])}</span></div>`).join('')+'</div>'};
+ tick();cdTimer=setInterval(tick,1000)}
+function showGame(){const o=g.selectedOptions[0];
+ if(!o){card.innerHTML='<h3>Новые даты скоро</h3><p class="muted" style="margin:0">Следи за анонсами в <a class="textlink" href="https://t.me/kaifzeitquiz">Telegram</a>.</p>';return}
+ const d=o.dataset.datetime.slice(0,10),dt=new Date(d+'T12:00:00');
+ document.getElementById('subj').value='Регистрация — '+o.textContent;
+ card.innerHTML=`<div class="eyebrow">Игра #${esc(o.dataset.n)}</div><h2 style="margin-top:14px">${esc(o.dataset.title)}</h2>
+ <p style="font:500 24px Outfit,sans-serif;margin:0">${+d.slice(8)} ${months[+d.slice(5,7)-1]} <span class="muted" style="font-size:17px">· 19:00 · ${wd[dt.getDay()]}</span></p>
+ <p class="muted" style="margin:6px 0 20px">${esc(o.dataset.place)}</p><p style="margin:0"><b style="font:500 28px Outfit,sans-serif">15 €</b> <span class="muted">с человека</span></p><div class="cd" id="cd"></div>`;countdown(d)}
+const h=location.hash.match(/^#g-(\d{4}-\d{2}-\d{2})$/);if(h){const o=[...g.options].find(o=>o.dataset.datetime.startsWith(h[1]));if(o)g.value=o.value}
+g.addEventListener('change',showGame);showGame();
+solo.addEventListener('change',()=>{const s=solo.checked;document.getElementById('team-f').classList.toggle('hidden',s);
+ const p=document.getElementById('ppl');p.min=s?1:2;p.max=s?2:10;p.placeholder=s?'1–2':'2–10';
+ document.getElementById('no_team').value=s?'Да — прошу подсадить к команде':'';
+ document.getElementById('ppl-l').textContent=s?'Число человек (макс. 2)':'Число игроков';document.getElementById('cap-l').textContent=s?'Имя игрока':'Имя капитана'});
+const form=document.getElementById('reg');
+form.addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('err'),v=id=>document.getElementById(id).value.trim();
+ const s=solo.checked,n=+v('ppl');let m='';
+ if(!g.value)m='Выбери игру';else if(!s&&v('team').length<2)m='Напиши название команды';else if(!v('cap'))m='Напиши имя';
+ else if(!(n>=(s?1:2)&&n<=(s?2:10)))m=s?'Без команды — от 1 до 2 человек':'В команде от 2 до 10 человек';
+ else if(v('tg').length<2)m='Напиши ник в Telegram';else if(!/^\S+@\S+\.\S+$/.test(v('em')))m='Проверь e-mail';
+ else if(!document.getElementById('terms').checked)m='Нужно согласие с условиями участия';
+ err.textContent=m;if(m)return;
+ const btn=document.getElementById('sbtn');btn.disabled=true;btn.textContent='Отправляем...';
+ if(s)document.getElementById('team').value='Без команды';
+ const fd=new FormData(form);
+ try{const res=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fd).toString()});
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  fetch('/.netlify/functions/send-confirmation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(fd))}).catch(()=>{});
+  if(fd.get('newsletter_optin')==='yes'&&fd.get('email'))fetch('/api/newsletter/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:fd.get('email'),source:'form'})}).catch(()=>{});
+  const o=g.selectedOptions[0];form.classList.add('hidden');
+  document.getElementById('done-t').textContent=(s?'Без команды':v('team'))+' · '+n+' чел.';
+  document.getElementById('done-p').textContent='Игра: '+o.textContent+'. Письмо с подтверждением придёт на '+v('em')+'.';
+  const d=document.getElementById('done');d.classList.remove('hidden');d.scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(x){err.textContent='Ошибка отправки: '+x.message+'. Попробуй ещё раз или напиши нам в Telegram.';btn.disabled=false;btn.textContent='Отправить заявку';if(s)document.getElementById('team').value=''}});
+
+</script></body></html>

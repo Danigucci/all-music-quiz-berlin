@@ -1,0 +1,67 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Запись на спортивный квиз · KAIFZEIT</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/kz.css"><meta name="robots" content="noindex"></head><body>
+<header class="top"><div class="wrap nav"><a class="brand" href="../index.html">KAIFZEIT<small>BERLIN · SPORT QUIZ</small></a><nav class="navlinks" id="navigation" aria-label="Навигация"><a href="index.html#games">Ближайшая игра</a><a href="register.html" aria-current=page>Запись</a><a href="results.html">Результаты и лига</a></nav><a class="switch" href="../music/index.html">Music <span class="arr">→</span></a><a class="button small" href="register.html">Записаться</a><button class="menu" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false">Меню</button></div></header>
+<main><section class="page-head wrap"><div class="eyebrow">Запись на игру</div><h1>Записать <span style="color:var(--pink)">команду</span></h1><p class=lead>Собирай своих и записывайся на ближайший спортивный квиз в Kvartira 62. Можно прийти вдвоём без команды.</p></section>
+<section class="section wrap"><div class="grid2" style="align-items:start">
+<form class="card form" id="reg" novalidate>
+  <div class="field"><label for="game">Игра</label><select class="select" id="game" style="width:100%"><option value="15.12.26" data-price="15 €" data-start="2026-12-15T19:00:00+01:00" data-close="2026-12-15T19:00:00+01:00">15.12.26 · 19:00 · Новогодняя игра про футбол и спорт</option></select></div>
+  <label class="check toggle-card"><input type="checkbox" id="solo"><span><b style="color:var(--fg)">Я без команды</b><br>Приходим компанией, но без названия команды (максимум 2 человека)</span></label>
+  <div class="field" id="team-f"><label for="team">Название команды</label><input class="input" id="team" maxlength="50" placeholder="Например: Вне игры" autocomplete="off"></div>
+  <div class="field"><label for="ppl" id="ppl-l">Количество человек (max. 10)</label><input class="input" id="ppl" type="number" inputmode="numeric" min="1" max="10" placeholder="Например: 4"></div>
+  <div class="field"><label for="tg">Telegram / Телефон</label><input class="input" id="tg" placeholder="@username или +49 ..." autocomplete="off"></div>
+  <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" placeholder="you@example.com" autocomplete="email"></div>
+  <label class="check"><input type="checkbox" id="terms"><span>Я согласен(-на) с <a href="../info/teilnahmebedingungen.html">условиями участия</a> и <a href="../info/datenschutz.html">политикой конфиденциальности</a></span></label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="button" type="submit" id="sbtn" style="width:100%">Завершить регистрацию</button>
+</form>
+<div class="form" style="gap:24px">
+  <div class="card hi" id="game-card"></div>
+  <div class="card"><h3>Формат «Спортивная классика»</h3><p class="muted" style="margin:0">7 туров, около 70 вопросов по всем видам спорта — 70% про футбол. Команды до 10 человек, ответы на бланках, результаты и общий зачёт лиги после каждой игры.</p></div>
+  <div class="card hidden" id="done"><div class="eyebrow">Заявка отправлена 🎉</div><h3 style="margin-top:12px" id="done-t"></h3><p class="muted" id="done-p" style="margin:0"></p></div>
+</div></div></section></main>
+<footer class="foot wrap"><div class="footer"><a class="brand" href="../index.html">KAIFZEIT</a><a href="../music/index.html">Музыкальный квиз</a><a href="../sport/index.html">Спортивный квиз</a><a href="../music/playlists.html">Плейлисты</a><a href="https://instagram.com/kaifzeitmusic">Instagram</a><a href="https://t.me/kaifzeitquiz">Telegram</a></div>
+<div class="footer-bottom"><span>© 2026 KAIFZEIT Berlin</span><a href="../info/impressum.html">Импрессум</a><a href="../info/datenschutz.html">Конфиденциальность</a><a href="../info/teilnahmebedingungen.html">Условия участия</a><a href="../screens/index.html">Для ведущего</a></div></footer>
+<script>
+{const m=document.querySelector('.menu'),n=document.getElementById('navigation');m.addEventListener('click',()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',String(o))});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>n.classList.remove('open')))}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+
+const g=document.getElementById('game'),solo=document.getElementById('solo'),card=document.getElementById('game-card');
+const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'],wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+
+function berlinOff(d){const t=new Date(d+'T18:00:00Z');return +t.toLocaleString('en-US',{timeZone:'Europe/Berlin',hour:'2-digit',hourCycle:'h23'})-18}
+let cdTimer;function countdown(d){clearInterval(cdTimer);const el=document.getElementById('cd');if(!el)return;
+ const target=Date.parse(`${d}T19:00:00+0${berlinOff(d)}:00`);
+ const tick=()=>{let s=Math.floor((target-Date.now())/1000);
+  if(s<=0){el.innerHTML='<p class="cd-live">Игра уже идёт — ждём тебя за столом!</p>';clearInterval(cdTimer);return}
+  const v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60],L=[['день','дня','дней'],['час','часа','часов'],['минута','минуты','минут'],['секунда','секунды','секунд']],pl=(n,f)=>f[n%10==1&&n%100!=11?0:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?1:2],l=v.map((x,i)=>pl(x,L[i]));
+  el.innerHTML='<div class="cd-label">До начала игры</div><div class="cd-row">'+v.map((x,i)=>`<div class="cd-box"><b>${String(x).padStart(2,'0')}</b><span>${l[i]}</span></div>`).join('')+'</div>'};
+ tick();cdTimer=setInterval(tick,1000)}
+function showGame(){const o=g.selectedOptions[0];if(!o){card.innerHTML='<h3>Новые даты скоро</h3><p class="muted">Следи за анонсами в Telegram.</p>';return}
+ const d=o.dataset.start.slice(0,10),dt=new Date(d+'T12:00:00');
+ card.innerHTML=`<div class="eyebrow">Ближайшая игра</div><h2 style="margin-top:14px">${esc(o.textContent.split(' · ')[2])}</h2>
+ <p style="font:500 24px Outfit,sans-serif;margin:0">${+d.slice(8)} ${months[+d.slice(5,7)-1]} <span class="muted" style="font-size:17px">· 19:00 · ${wd[dt.getDay()]}</span></p>
+ <p class="muted" style="margin:6px 0 20px">Kvartira 62 · Lübbener Str. 18, 10997 Berlin</p><p style="margin:0"><b style="font:500 28px Outfit,sans-serif">${esc(o.dataset.price)}</b> <span class="muted">с человека</span></p><div class="cd" id="cd"></div>`;countdown(d)}
+g.addEventListener('change',showGame);showGame();
+solo.addEventListener('change',()=>{const s=solo.checked;document.getElementById('team-f').classList.toggle('hidden',s);const p=document.getElementById('ppl');p.max=s?2:10;p.placeholder=s?'Например: 2':'Например: 4';
+ document.getElementById('ppl-l').textContent=s?'Количество человек (max. 2)':'Количество человек (max. 10)'});
+
+const form=document.getElementById('reg');
+[...g.options].forEach(o=>{if(o.dataset.close&&Date.now()>=new Date(o.dataset.close).getTime())o.remove()});showGame();
+form.addEventListener('submit',async e=>{e.preventDefault();const err=document.getElementById('err'),v=id=>document.getElementById(id).value.trim(),s=solo.checked,n=+v('ppl');let m='';
+ if(!g.value)m='Сейчас нет открытой регистрации';
+ else if(!s&&v('team').length<2)m='Название команды слишком короткое (минимум 2 символа)';
+ else if(!(n>=1&&n<=(s?2:10)))m=s?'Без команды можно зарегистрировать от 1 до 2 человек':'Количество игроков должно быть от 1 до 10';
+ else if(v('tg').length<5)m='Введите корректный контакт (минимум 5 символов)';else if(!/^\S+@\S+\.\S+$/.test(v('em')))m='Введите корректный email';
+ else if(!document.getElementById('terms').checked)m='Нужно согласие с условиями участия';
+ err.textContent=m;if(m)return;const o=g.selectedOptions[0],team=s?'Без команды':v('team');
+ const btn=document.getElementById('sbtn');btn.disabled=true;btn.textContent='Отправляем...';
+ try{const res=await fetch('/api/sport-register',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({name:team||v('tg'),phone:v('tg'),email:v('em'),team,message:'Игроков: '+n,gameDate:o.value})});
+  if(res.status===410){err.textContent='Регистрация на эту игру уже закрыта.';btn.disabled=false;btn.textContent='Завершить регистрацию';return}
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  form.classList.add('hidden');document.getElementById('done-t').textContent=team+' · '+n+' чел.';
+  document.getElementById('done-p').textContent='Игра: '+o.textContent+'. Подтверждение придёт на '+v('em')+'.';
+  const d=document.getElementById('done');d.classList.remove('hidden');d.scrollIntoView({behavior:'smooth',block:'center'});
+ }catch(x){err.textContent='Ошибка при отправке. Попробуй ещё раз или напиши нам в Telegram.';btn.disabled=false;btn.textContent='Завершить регистрацию'}});
+
+</script></body></html>

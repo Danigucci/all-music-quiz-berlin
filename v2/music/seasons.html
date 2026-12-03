@@ -1,0 +1,31 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сезонный зачёт · KAIFZEIT</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/kz.css"><script src="/js/results-data.js"></script><meta name="robots" content="noindex"></head><body>
+<header class="top"><div class="wrap nav"><a class="brand" href="../index.html">KAIFZEIT<small>BERLIN · MUSIC QUIZ</small></a><nav class="navlinks" id="navigation" aria-label="Навигация"><a href="index.html#schedule">Ближайшие игры</a><a href="register.html">Запись</a><a href="results.html">Результаты</a><a href="seasons.html" aria-current=page>Сезоны</a><a href="playlists.html">Плейлисты</a><a href="index.html#social">Соцсети</a></nav><a class="switch" href="../sport/index.html">Sport <span class="arr">→</span></a><a class="button small" href="register.html">Хочу на игру</a><button class="menu" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false">Меню</button></div></header>
+<main><section class="page-head wrap"><div class="eyebrow">Сезонный зачёт</div><h1>Кто лучше всех <span style="color:var(--pink)">в сезоне</span></h1><p class=lead>Четыре сезона в году: осень, зима, весна и лето. В последней игре каждого сезона определяется лучшая команда сезона, которая получает суперприз.</p></section>
+<section class="section wrap"><div class="tabs" role="tablist" id="tabs"></div><div id="info" style="margin-bottom:28px"></div><div id="tbl"></div>
+<p class="note" style="margin-top:16px">Сначала считаются победы в играх, при равенстве — сумма очков.</p></section></main>
+<footer class="foot wrap"><div class="footer"><a class="brand" href="../index.html">KAIFZEIT</a><a href="../music/index.html">Музыкальный квиз</a><a href="../sport/index.html">Спортивный квиз</a><a href="../music/playlists.html">Плейлисты</a><a href="https://instagram.com/kaifzeitmusic">Instagram</a><a href="https://t.me/kaifzeitquiz">Telegram</a></div>
+<div class="footer-bottom"><span>© 2026 KAIFZEIT Berlin</span><a href="../info/impressum.html">Импрессум</a><a href="../info/datenschutz.html">Конфиденциальность</a><a href="../info/teilnahmebedingungen.html">Условия участия</a><a href="../screens/index.html">Для ведущего</a></div></footer>
+<script>
+{const m=document.querySelector('.menu'),n=document.getElementById('navigation');m.addEventListener('click',()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',String(o))});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>n.classList.remove('open')))}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const R=gameResults,M=gameMeta,S=seasons;
+function standings(s){const T={};const played=s.games.filter(g=>R[g]);played.forEach(g=>R[g].forEach(r=>{const k=r.team.trim().toLowerCase().replace(/\s+/g,' ');
+ const t=T[k]||(T[k]={team:r.team,wins:0,games:0,points:0});t.team=r.team;t.games++;t.points+=r.total;if(r.place===1)t.wins++}));
+ const rows=Object.values(T).sort((a,b)=>b.wins-a.wins||b.points-a.points||a.team.localeCompare(b.team,'ru'));let prev=null,pl=0;
+ rows.forEach((r,i)=>{if(!prev||prev.wins!==r.wins||prev.points!==r.points)pl=i+1;r.place=pl;prev=r});return{rows,played:played.length}}
+function show(id){const s=S.find(x=>x.id===id),st=standings(s);history.replaceState(null,'','#'+id);
+ document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.id===id)));
+ const fin=s.finalGame&&R[s.finalGame];const fm=s.finalGame?M[s.finalGame]:null;
+ document.getElementById('info').innerHTML=`<div class="grid3"><div class="card hi"><div class="eyebrow">${esc(s.period)}</div><h2 style="margin:12px 0 0">${esc(s.name)}</h2></div>
+ <div class="card"><div class="eyebrow">Финал сезона</div><p style="margin:12px 0 0;font-size:17px">${fm?`Игра #${fm.n} · ${esc(fm.date)}<br><span class="muted">${esc(fm.name)}</span>`:'<span class="muted">Будет объявлен позже</span>'}</p></div>
+ <div class="card"><div class="eyebrow">Сыграно игр</div><p style="margin:8px 0 0;font:500 40px Outfit,sans-serif">${st.played}<span class="muted" style="font-size:20px"> из ${s.games.length}</span></p></div></div>
+ <p class="lead" style="margin-top:22px">${fin?'🏆 Сезон завершён — победитель получает суперприз.':'Лучшая команда сезона получит суперприз в финальной игре.'}</p>`;
+ document.getElementById('tbl').innerHTML=st.rows.length?`<div class="table-wrap"><table><thead><tr><th>Место</th><th class="team">Команда</th><th>Игр</th><th>Побед</th><th class="total">Очков</th></tr></thead><tbody>`+
+ st.rows.map(r=>`<tr class="p${r.place}"><td><span class="place">${r.place}</span></td><td class="team">${esc(r.team)}</td><td>${r.games}</td><td>${r.wins}</td><td class="total">${r.points}</td></tr>`).join('')+'</tbody></table></div>'
+ :`<div class="table-wrap"><div class="empty"><h3>${s.games.length?'Сезон ещё не начался':'Игры сезона скоро'}</h3>Таблица появится после первой игры сезона.</div></div>`}
+document.getElementById('tabs').innerHTML=S.map(s=>`<button class="tab" role="tab" data-id="${s.id}">${esc(s.name)}</button>`).join('');
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>show(b.dataset.id)));
+const h=location.hash.slice(1);const withRes=S.filter(s=>s.games.some(g=>R[g]));show(S.some(s=>s.id===h)?h:(withRes.length?withRes[withRes.length-1]:S[0]).id);
+
+</script></body></html>
