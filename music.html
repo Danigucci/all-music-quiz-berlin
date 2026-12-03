@@ -993,13 +993,16 @@ document.getElementById('subscribe-form').addEventListener('submit', async (e) =
         "name": "KAIFZEIT Music — " + title + " · музыкальный квиз в Берлине",
         "description": "Музыкальный квиз на русском в Берлине: 7 туров, 110+ песен, команды до 10 человек.",
         "startDate": o.getAttribute('data-datetime'),
+        "endDate": new Date(start.getTime() + 3 * 3600 * 1000).toISOString(),
         "eventStatus": "https://schema.org/EventScheduled",
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
         "inLanguage": "ru",
         "location": venue,
         "image": ["https://kaifzeit.com/brand/kaifzeit-music-logo.png"],
         "organizer": { "@type": "Organization", "name": "KAIFZEIT", "url": "https://kaifzeit.com" },
-        "offers": { "@type": "Offer", "price": "15", "priceCurrency": "EUR", "availability": "https://schema.org/InStock", "url": "https://kaifzeit.com/music" }
+        "performer": { "@type": "PerformingGroup", "name": "KAIFZEIT Music Quiz" },
+        "offers": { "@type": "Offer", "price": "15", "priceCurrency": "EUR", "availability": "https://schema.org/InStock", "url": "https://kaifzeit.com/music",
+          "validFrom": new Date(start.getTime() - 60 * 24 * 3600 * 1000).toISOString() }
       });
     });
     if (!events.length) return;
