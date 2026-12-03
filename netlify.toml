@@ -95,3 +95,78 @@
   status = 301
   force = true
 
+# New design (Dec 2026): old page URLs -> new pages
+[[redirects]]
+  from = "/music.html"
+  to = "/music/"
+  status = 301
+
+[[redirects]]
+  from = "/sport.html"
+  to = "/sport/"
+  status = 301
+
+[[redirects]]
+  from = "/seasons"
+  to = "/music/seasons.html"
+  status = 301
+
+[[redirects]]
+  from = "/seasons.html"
+  to = "/music/seasons.html"
+  status = 301
+
+[[redirects]]
+  from = "/playlists"
+  to = "/music/playlists.html"
+  status = 301
+
+[[redirects]]
+  from = "/playlists.html"
+  to = "/music/playlists.html"
+  status = 301
+
+[[redirects]]
+  from = "/sport-results"
+  to = "/sport/results.html"
+  status = 301
+
+[[redirects]]
+  from = "/sport-results.html"
+  to = "/sport/results.html"
+  status = 301
+
+[[redirects]]
+  from = "/impressum"
+  to = "/info/impressum.html"
+  status = 301
+
+[[redirects]]
+  from = "/impressum.html"
+  to = "/info/impressum.html"
+  status = 301
+
+[[redirects]]
+  from = "/datenschutz"
+  to = "/info/datenschutz.html"
+  status = 301
+
+[[redirects]]
+  from = "/datenschutz.html"
+  to = "/info/datenschutz.html"
+  status = 301
+
+[[redirects]]
+  from = "/teilnahmebedingungen"
+  to = "/info/teilnahmebedingungen.html"
+  status = 301
+
+[[redirects]]
+  from = "/teilnahmebedingungen.html"
+  to = "/info/teilnahmebedingungen.html"
+  status = 301
+
+[[redirects]]
+  from = "/v2/*"
+  to = "/:splat"
+  status = 301

@@ -79,11 +79,11 @@ h1,h2,h3,.display{ font-family:'Baloo 2', system-ui, sans-serif; }
 
 <header class="sticky top-0 z-50 border-b border-white/10" style="background:rgba(9,7,15,0.97); backdrop-filter:blur(8px);">
   <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
-    <a href="music.html" class="flex items-center gap-3">
+    <a href="/music/" class="flex items-center gap-3">
       <img src="brand/kaifzeit-music-logo.png" alt="KAIFZEIT" class="w-9 h-9 shrink-0 rounded-full">
       <span class="text-white font-bold text-lg tracking-tight">KAIFZEIT <span class="text-brand-yellow">Berlin</span></span>
     </a>
-    <a href="music.html" class="text-white/70 hover:text-white text-sm font-semibold transition">← На главную</a>
+    <a href="/music/" class="text-white/70 hover:text-white text-sm font-semibold transition">← На главную</a>
   </div>
 </header>
 
@@ -97,9 +97,9 @@ h1,h2,h3,.display{ font-family:'Baloo 2', system-ui, sans-serif; }
 <footer class="bg-navy-deep">
   <div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/50">
     <div class="flex flex-wrap gap-x-6 gap-y-2">
-      <a href="impressum.html" class="hover:text-brand-yellow transition">Импрессум</a>
-      <a href="datenschutz.html" class="hover:text-brand-yellow transition">Конфиденциальность</a>
-      <a href="teilnahmebedingungen.html" class="hover:text-brand-yellow transition">Условия участия</a>
+      <a href="/info/impressum.html" class="hover:text-brand-yellow transition">Импрессум</a>
+      <a href="/info/datenschutz.html" class="hover:text-brand-yellow transition">Конфиденциальность</a>
+      <a href="/info/teilnahmebedingungen.html" class="hover:text-brand-yellow transition">Условия участия</a>
     </div>
     <span>© 2026 Kaifzeit Quiz</span>
   </div>
@@ -156,7 +156,7 @@ function renderForm(error) {
       '<div><label class="block text-sm font-semibold mb-1.5" for="raffle-team">Название команды *</label>' +
       '<input id="raffle-team" type="text" required maxlength="60" class="w-full bg-white/5 border border-white/15 text-white placeholder-white/30 px-4 py-3 rounded-xl focus:border-[color:var(--pink)] outline-none"></div>' +
       '<label class="flex items-start gap-3 text-xs text-white/70 leading-relaxed"><input id="raffle-consent" type="checkbox" required class="mt-0.5 shrink-0 accent-[color:var(--pink)]">' +
-      '<span>Я согласен(на) с <a href="teilnahmebedingungen.html" target="_blank" class="text-brand-yellow hover:underline">условиями участия</a> и обработкой данных согласно <a href="datenschutz.html" target="_blank" class="text-brand-yellow hover:underline">политике конфиденциальности</a>. Один номер на человека.</span></label>' +
+      '<span>Я согласен(на) с <a href="/info/teilnahmebedingungen.html" target="_blank" class="text-brand-yellow hover:underline">условиями участия</a> и обработкой данных согласно <a href="/info/datenschutz.html" target="_blank" class="text-brand-yellow hover:underline">политике конфиденциальности</a>. Один номер на человека.</span></label>' +
       '<p id="raffle-error" class="text-sm text-[color:var(--pink)]' + (error ? '' : ' hidden') + '"></p>' +
       '<button type="submit" class="w-full grad-brand text-navy font-bold px-7 py-3.5 rounded-full hover:opacity-90 transition">Получить номер</button>' +
     '</form>';
