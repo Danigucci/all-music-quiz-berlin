@@ -13,6 +13,10 @@ export const SCHEDULE = {
   '2026-12-10': { number: 7, name: 'Музыкальный алфавит', time: '19:00', venue: THE_CASTLE },
   '2026-12-22': { number: 8, name: 'Вокруг света', time: '19:00', venue: BELUSHIS },
   '2026-12-29': { number: 9, name: 'Новогодний музыкальный микс', time: '19:00', venue: THE_CASTLE },
+  '2027-01-15': { number: 10, name: 'Всё на А', time: '19:00', venue: BELUSHIS },
+  '2027-01-29': { number: 11, name: 'Рок', time: '19:00', venue: BELUSHIS },
+  '2027-02-12': { number: 12, name: 'День влюблённых', time: '19:00', venue: BELUSHIS },
+  '2027-02-26': { number: 13, name: 'Хиты 80х', time: '19:00', venue: BELUSHIS },
 };
 
 export function venueForGame(game) {

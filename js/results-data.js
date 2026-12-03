@@ -76,6 +76,10 @@ const gameResults = {
   game8: null,
   game9: null,
   game10: null,
+  game11: null,
+  game12: null,
+  game13: null,
+  game14: null,
 };
 
 const gameMeta = {
@@ -88,11 +92,15 @@ const gameMeta = {
   game8: { n: 7, date: '10.12.2026', name: 'Музыкальный алфавит' },
   game9: { n: 8, date: '22.12.2026', name: 'Вокруг света' },
   game10: { n: 9, date: '29.12.2026', name: 'Новогодний музыкальный микс' },
+  game11: { n: 10, date: '15.01.2027', name: 'Всё на А' },
+  game12: { n: 11, date: '29.01.2027', name: 'Рок' },
+  game13: { n: 12, date: '12.02.2027', name: 'День влюблённых' },
+  game14: { n: 13, date: '26.02.2027', name: 'Хиты 80х' },
 };
 
 const seasons = [
   { id: 'autumn', name: 'Осень', period: 'сентябрь — ноябрь 2026', icon: 'fa-leaf', games: ['game1','game2','game3','game5','game6','game7'], finalGame: 'game7' },
-  { id: 'winter', name: 'Зима', period: 'декабрь 2026 — февраль 2027', icon: 'fa-snowflake', games: ['game8','game9','game10'], finalGame: null },
+  { id: 'winter', name: 'Зима', period: 'декабрь 2026 — февраль 2027', icon: 'fa-snowflake', games: ['game8','game9','game10','game11','game12','game13','game14'], finalGame: null },
   { id: 'spring', name: 'Весна', period: 'март — май 2027', icon: 'fa-seedling', games: [], finalGame: null },
   { id: 'summer', name: 'Лето', period: 'июнь — август 2027', icon: 'fa-sun', games: [], finalGame: null },
 ];
@@ -108,4 +116,8 @@ const gamePlaylists = {
   game8: null,
   game9: null,
   game10: null,
+  game11: null,
+  game12: null,
+  game13: null,
+  game14: null,
 };
