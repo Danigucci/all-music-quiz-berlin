@@ -112,7 +112,7 @@ const gamePlaylists = {
   game3: 'https://open.spotify.com/playlist/2ByY82j1tSlYYvpDuNovpS',
   game5: 'https://open.spotify.com/playlist/2j9f9nRFqR9C3Q9eXHnAan',
   game6: 'https://open.spotify.com/playlist/64bQm0xwGqigpF71c2AXMP',
-  game7: null,
+  game7: 'https://open.spotify.com/playlist/5ioFsq8OCc1RbR4UHvvB52',
   game8: null,
   game9: null,
   game10: null,
