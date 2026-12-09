@@ -575,7 +575,7 @@ main { min-height: 0; display: grid; }
       // Count from the server's start, but never trust a clock far off from ours
       const skew = Date.now() - st.now;
       qStart = performance.now() - Math.min(Math.max(Date.now() - skew - q.startedAt, 0), q.ms || QUESTION_MS);
-      if (q.kind === 'audio') playClip(q.media, q.gain);
+      if (q.kind === 'audio' || q.kind === 'timeline') playClip(q.media, q.gain);
     }
     const C = 2 * Math.PI * 90;
     const ns = 'http://www.w3.org/2000/svg';
