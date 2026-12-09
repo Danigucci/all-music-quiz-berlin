@@ -10,15 +10,21 @@
 <script>
 {const m=document.querySelector('.menu'),n=document.getElementById('navigation');m.addEventListener('click',()=>{const o=n.classList.toggle('open');m.setAttribute('aria-expanded',String(o))});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>n.classList.remove('open')))}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const R=gameResults,M=gameMeta;document.getElementById("sel").innerHTML=Object.keys(M).map(k=>`<option value="${k}">Игра #${M[k].n} · ${esc(M[k].date)} · ${esc(M[k].name)}</option>`).join("");
+const R=gameResults,M=gameMeta,S=seasons;
+const arch=new Set(S.filter(s=>s.archived).flatMap(s=>s.games)),keys=Object.keys(M),cur=keys.filter(k=>!arch.has(k));
+const opt=k=>`<option value="${k}">Игра #${M[k].n} · ${esc(M[k].date)} · ${esc(M[k].name)}</option>`;
+const lastArch=[...arch].reverse().find(k=>R[k]);
+document.getElementById('sel').innerHTML=(cur.length?`<optgroup label="Текущий сезон">${cur.map(opt).join('')}</optgroup>`:'')+
+ S.filter(s=>s.archived).reverse().map(s=>`<optgroup label="Архив · ${esc(s.name)} (${esc(s.period)})">${s.games.filter(k=>M[k]).map(opt).join('')}</optgroup>`).join('');
 const sel=document.getElementById('sel'),box=document.getElementById('res');
 function show(){const k=sel.value,r=R[k];history.replaceState(null,'','#'+k);
- if(!r){box.innerHTML=`<div class="table-wrap"><div class="empty"><h3>Результаты скоро</h3>Таблица появится здесь сразу после игры ${esc(M[k].date)}.</div></div>`;return}
+ if(!r){box.innerHTML=`<div class="table-wrap"><div class="empty"><h3>Результаты скоро</h3>Таблица появится здесь сразу после игры ${esc(M[k].date)}.${lastArch?'<p style="margin:22px 0 0"><button class="button ghost small" type="button" id="to-arch">Результаты прошлого сезона →</button></p>':''}</div></div>`;
+  const b=document.getElementById('to-arch');if(b)b.onclick=()=>{sel.value=lastArch;show()};return}
  const cols=['t1','t2','t3','sum3','t4','t5','t6','sum6','t7'],lab=['Т1','Т2','Т3','После 3','Т4','Т5','Т6','После 6','Т7'];
  box.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Место</th><th class="team">Команда</th>${lab.map(l=>`<th>${l}</th>`).join('')}<th class="total">Итого</th></tr></thead><tbody>`+
  r.map(x=>`<tr class="p${x.place}"><td><span class="place">${x.place}</span></td><td class="team">${esc(x.team)}</td>${cols.map(c=>`<td class="${c.startsWith('sum')?'sum':''}">${x[c]??'–'}</td>`).join('')}<td class="total">${x.total}</td></tr>`).join('')+'</tbody></table></div>'}
-const keys=Object.keys(M),fromHash=location.hash.slice(1);
-sel.value=keys.includes(fromHash)?fromHash:[...keys].reverse().find(k=>R[k])||keys[0];
+const fromHash=location.hash.slice(1);
+sel.value=keys.includes(fromHash)?fromHash:[...cur].reverse().find(k=>R[k])||cur[0]||keys[0];
 sel.addEventListener('change',show);show();
 
 </script></body></html>
