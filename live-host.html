@@ -528,6 +528,7 @@ main { min-height: 0; display: grid; }
   }
 
   function renderIntro(st) {
+    fadeOut();
     const r = st.round;
     show(h('div', { class: 'intro' },
       h('div', { class: 'big-ico', html: ICONS[r.id] || ICONS.hits }),
@@ -607,7 +608,7 @@ main { min-height: 0; display: grid; }
 
   function renderReveal(st) {
     stopRaf();
-    fadeOut();
+    // The song keeps playing on the answer screen until the host moves on
     const R = st.reveal;
     show(h('div', { class: 'rv' },
       h('div', { class: 'rv-left' },
