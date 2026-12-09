@@ -174,8 +174,63 @@ export const CINEMA_ROUNDS = [
   },
 ];
 
+export const ALPHABET_ROUNDS = [
+  {
+    id: 'alphaR', kind: 'audio', title: 'Буквы R и Р',
+    rule: 'Исполнитель начинается на R или Р — угадай песню.',
+    prompt: 'Что это за песня?',
+    questions: [
+      { media: 'live/audio/a1-01.mp4', gain: 0.93, a: 'Rihanna — Umbrella', w: ['Rihanna — Diamonds', 'Rita Ora — Anywhere', 'Robbie Williams — Feel'], info: 'Альбом «Good Girl Gone Bad», 2007' },
+      { media: 'live/audio/a1-02.mp4', gain: 0.8, a: 'Руки Вверх! — Крошка моя', w: ['Руки Вверх! — 18 мне уже', 'Руки Вверх! — Студент', 'Ромарио — Улетай на юг'] },
+      { media: 'live/audio/a1-03.mp4', gain: 0.69, a: 'Red Hot Chili Peppers — Californication', w: ['Red Hot Chili Peppers — Scar Tissue', 'Radiohead — Creep', 'Rage Against the Machine — Killing in the Name'], info: 'Альбом «Californication», 1999' },
+      { media: 'live/audio/a1-04.mp4', gain: 1.07, a: 'Рефлекс — Сойти с ума', w: ['Рефлекс — Non-Stop', 'Ранетки — Ангелы', 'Руки Вверх! — Малыш'] },
+      { media: 'live/audio/a1-05.mp4', gain: 0.85, a: 'Roxette — It Must Have Been Love', w: ['Roxette — Listen to Your Heart', 'Richard Marx — Right Here Waiting', 'Rod Stewart — Sailing'] },
+      { media: 'live/audio/a1-06.mp4', gain: 1.19, a: 'Ранетки — О тебе', w: ['Ранетки — Ангелы', 'Ранетки — Она одна', 'Ромарио — Мой главный порок'], info: 'Альбом «Ранетки», 2006' },
+      { media: 'live/audio/a1-07.mp4', gain: 0.82, a: 'Rammstein — Du hast', w: ['Rammstein — Sonne', 'Rammstein — Engel', 'Rammstein — Ich will'], info: 'Альбом «Sehnsucht», 1997' },
+      { media: 'live/audio/a1-08.mp4', gain: 1.16, a: 'Рок-Острова — Ничего не говори', w: ['Ромарио — Я вернусь', 'Рождество — Бог даст, будет', 'Руки Вверх! — Песенка'], info: 'Альбом «Взлети же к небу», 1997' },
+      { media: 'live/audio/a1-09.mp4', gain: 1.05, a: 'R.E.M. — Losing My Religion', w: ['R.E.M. — Everybody Hurts', 'Radiohead — Karma Police', 'R.E.M. — Shiny Happy People'], info: 'Альбом «Out of Time», 1991' },
+      { media: 'live/audio/a1-10.mp4', gain: 0.73, a: 'Rauf & Faik — Детство', w: ['Rauf & Faik — Колыбельная', 'Ramil\' — Сияй', 'Rasa — Пчеловод'] },
+    ],
+  },
+  {
+    id: 'alphaL', kind: 'audio', title: 'Буквы L и Л',
+    rule: 'Исполнитель начинается на L или Л — угадай песню.',
+    prompt: 'Что это за песня?',
+    questions: [
+      { media: 'live/audio/a2-01.mp4', gain: 0.52, a: 'Linkin Park — Numb', w: ['Linkin Park — In the End', 'Linkin Park — Crawling', 'Limp Bizkit — Behind Blue Eyes'], info: 'Альбом «Meteora», 2003' },
+      { media: 'live/audio/a2-02.mp4', gain: 0.62, a: 'Лолита — На Титанике', w: ['Лолита — Шпилька-каблучок', 'Лайма Вайкуле — Ещё не вечер', 'Лариса Долина — Погода в доме'] },
+      { media: 'live/audio/a2-03.mp4', gain: 0.68, a: 'Lana Del Rey — Summertime Sadness', w: ['Lana Del Rey — Young and Beautiful', 'Lorde — Royals', 'Lady Gaga — Alejandro'], info: 'Альбом «Born to Die», 2012' },
+      { media: 'live/audio/a2-04.mp4', gain: 1.51, a: 'Леонид Агутин — Хоп хэй лала лэй', w: ['Леонид Агутин — Босоногий мальчик', 'Леонид Агутин — Остров', 'Лесоповал — Я куплю тебе дом'] },
+      { media: 'live/audio/a2-05.mp4', gain: 0.68, a: 'Lenny Kravitz — Fly Away', w: ['Lenny Kravitz — American Woman', 'Lenny Kravitz — Are You Gonna Go My Way', 'Living Colour — Cult of Personality'], info: 'Альбом «5», 1998' },
+      { media: 'live/audio/a2-06.mp4', gain: 1.0, a: 'Леприконсы — Хали-гали, паратрупер', w: ['Лесоповал — Я куплю тебе дом', 'Лолита — Шпилька-каблучок', 'Ляпис Трубецкой — Евпатория'] },
+      { media: 'live/audio/a2-07.mp4', gain: 2.0, a: 'Lou Bega — Mambo No. 5', w: ['Lou Bega — I Got a Girl', 'Las Ketchup — Asereje', 'Los del Río — Macarena'] },
+      { media: 'live/audio/a2-08.mp4', gain: 1.6, a: 'Лайма Вайкуле — Вернисаж', w: ['Лайма Вайкуле — Ещё не вечер', 'Лариса Долина — Погода в доме', 'Лев Лещенко — Соловьиная роща'] },
+      { media: 'live/audio/a2-09.mp4', gain: 0.68, a: 'Lady Gaga — Bad Romance', w: ['Lady Gaga — Poker Face', 'Lady Gaga — Paparazzi', 'Lily Allen — Smile'], info: 'Альбом «The Fame Monster», 2009' },
+      { media: 'live/audio/a2-10.mp4', gain: 0.79, a: 'Ляпис Трубецкой — Капитал', w: ['Ляпис Трубецкой — Воины света', 'Ляпис Трубецкой — Яблони', 'Ленинград — WWW'], info: 'Альбом «Капитал», 2007' },
+    ],
+  },
+  {
+    id: 'alphaF', kind: 'audio', title: 'Буквы F и Ф',
+    rule: 'Исполнитель начинается на F или Ф — угадай песню.',
+    prompt: 'Что это за песня?',
+    questions: [
+      { media: 'live/audio/a3-01.mp4', gain: 1.06, a: 'Franz Ferdinand — Take Me Out', w: ['Franz Ferdinand — Do You Want To', 'Foals — My Number', 'Foster the People — Pumped Up Kicks'], info: 'Альбом «Franz Ferdinand», 2004' },
+      { media: 'live/audio/a3-02.mp4', gain: 1.23, a: 'Филипп Киркоров — Зайка моя', w: ['Филипп Киркоров — Мария', 'Филипп Киркоров — Жестокая любовь', 'Филипп Киркоров — Цвет настроения синий'] },
+      { media: 'live/audio/a3-03.mp4', gain: 1.84, a: 'Fugees — Killing Me Softly', w: ['Fugees — Ready or Not', 'Fergie — Big Girls Don\'t Cry', 'Fat Joe — Lean Back'], info: 'Альбом «The Score», 1996' },
+      { media: 'live/audio/a3-04.mp4', gain: 1.55, a: 'Фактор 2 — Красавица', w: ['Фабрика — Про любовь', 'Филипп Киркоров — Мария', 'Френдзона — Последний экзамен'] },
+      { media: 'live/audio/a3-05.mp4', gain: 0.54, a: 'Foo Fighters — Everlong', w: ['Foo Fighters — The Pretender', 'Foo Fighters — Learn to Fly', 'Fall Out Boy — Sugar, We\'re Goin Down'], info: 'Альбом «The Colour and the Shape», 1997' },
+      { media: 'live/audio/a3-06.mp4', gain: 0.97, a: 'Фабрика — Не виноватая я', w: ['Фабрика — Про любовь', 'Фабрика — Рыбка', 'Френдзона — Последний экзамен'] },
+      { media: 'live/audio/a3-07.mp4', gain: 0.62, a: 'Florence + the Machine — Dog Days Are Over', w: ['Florence + the Machine — Shake It Out', 'Foster the People — Pumped Up Kicks', 'Fleetwood Mac — Dreams'], info: 'Альбом «Lungs», 2009' },
+      { media: 'live/audio/a3-08.mp4', gain: 1.04, a: 'Фристайл — Ах, какая женщина', w: ['Филипп Киркоров — Ты, ты, ты', 'Фабрика — Рыбка', 'Френдзона — Мэйби бэйби'] },
+      { media: 'live/audio/a3-09.mp4', gain: 1.48, a: 'FEDUK — Хлопья летят наверх', w: ['FEDUK — Моряк', 'FACE — Юморист', 'Френдзона — Мэйби бэйби'] },
+      { media: 'live/audio/a3-10.mp4', gain: 1.46, a: 'Fatboy Slim — Right Here, Right Now', w: ['Fatboy Slim — Praise You', 'Faithless — Insomnia', 'Fedde Le Grand — Put Your Hands Up for Detroit'], info: 'Альбом «You\'ve Come a Long Way, Baby», 1998' },
+    ],
+  },
+];
+
 // Games the host can open. The first one is the default.
 export const SETS = [
+  { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
   { id: 'cinema', title: 'Музыка в кино', rounds: CINEMA_ROUNDS },
   { id: 'main', title: 'Основная игра', rounds: ROUNDS },
   { id: 'romantic', title: 'Romantic Collection', rounds: ROMANTIC_ROUNDS },

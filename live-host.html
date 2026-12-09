@@ -72,6 +72,8 @@ body {
 .brand span { display: block; color: var(--yellow); }
 .top-right { display: flex; align-items: center; gap: calc(var(--u) * 2); font: 700 calc(var(--u) * 1.6)/1 var(--body); color: var(--muted); }
 .top-right b { color: var(--text); }
+.top-right .lib { color: #ffb36b; }
+.top-right .lib.ok { color: #7ee2a8; }
 h1, h2 { font-family: var(--display); font-weight: 800; line-height: 1.02; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
 h1 { font-size: calc(var(--u) * 6.5); }
 h2 { font-size: calc(var(--u) * 4); }
@@ -321,6 +323,7 @@ main { min-height: 0; display: grid; }
   const audio = new Audio();
   audio.preload = 'auto';
   let fadeId = null;
+  let curKey = '';
   // Clips differ a lot in loudness, so each has a gain. Boosting above 1 needs Web Audio;
   // without it (context not allowed to start) the plain element volume is used instead.
   let actx = null, gainNode = null;
@@ -338,7 +341,8 @@ main { min-height: 0; display: grid; }
   const playClip = (src, gain = 1) => {
     clearInterval(fadeId);
     wireAudio();
-    if (!audio.src.endsWith(src)) audio.src = src;
+    const k = keyOf(src);
+    if (curKey !== k) { audio.src = LIB.get(k) || k; curKey = k; }
     // Start from the clip's own offset; set it explicitly, not every browser honours #t=
     const start = Number(src.split('#t=')[1] || 0);
     const seek = () => { if (Math.abs(audio.currentTime - start) > 0.3) audio.currentTime = start; };
@@ -362,7 +366,55 @@ main { min-height: 0; display: grid; }
   const preload = (src) => {
     if (!src) return;
     if (/\.(jpe?g|png|webp)$/i.test(src)) { const im = new Image(); im.src = src; }
-    else { const a = new Audio(); a.preload = 'auto'; a.src = src; }
+    else if (isClip(keyOf(src))) loadOne(keyOf(src));
+  };
+
+  // ---------- music kept on this computer ----------
+  // All clips of the set are loaded into memory (and the browser cache) before the game,
+  // so a crowded Wi-Fi can't delay the sound once a question is on screen.
+  const LIB = new Map();                    // path -> blob: URL
+  const keyOf = (s) => String(s || '').split('#')[0];
+  const isClip = (p) => /\.(mp4|m4a|mp3)$/i.test(p);
+  const CACHE = 'kaifzeit-live-media-v1';
+  let libList = [], libSig = '', libLoading = false, libErr = 0;
+  async function loadOne(path) {
+    if (LIB.has(path)) return true;
+    try {
+      let res = null, c = null;
+      try { c = await caches.open(CACHE); res = await c.match(path); } catch (e) {}
+      if (!res) {
+        const r = await fetch(path);
+        if (!r.ok) throw new Error('http ' + r.status);
+        if (c) { try { await c.put(path, r.clone()); } catch (e) {} }
+        res = r;
+      }
+      const b = await res.blob();
+      LIB.set(path, URL.createObjectURL(b));
+      return true;
+    } catch (e) { return false; }
+  }
+  async function loadSet(st) {
+    const list = [...new Set((st.media || []).map(keyOf).filter(isClip))];
+    const sig = (st.set || '') + ':' + list.length;
+    if (!list.length || libLoading || (sig === libSig && !libErr)) return;
+    libSig = sig; libList = list; libErr = 0; libLoading = true; renderTop();
+    let i = 0;
+    const worker = async () => { while (i < list.length) { const p = list[i++]; if (!(await loadOne(p))) libErr++; renderTop(); } };
+    await Promise.all([worker(), worker(), worker()]);
+    libLoading = false; renderTop();
+  }
+  const libDone = () => libList.filter((p) => LIB.has(p)).length;
+  // Fallback: pick the folder with the clips on this computer (file names as on the site)
+  const pickFolder = () => {
+    const inp = h('input', { type: 'file', multiple: true });
+    inp.webkitdirectory = true;
+    inp.onchange = () => {
+      const want = new Map(((S && S.media) || []).map(keyOf).filter(isClip).map((p) => [p.split('/').pop(), p]));
+      for (const f of inp.files) { const p = want.get(f.name); if (p) { if (LIB.has(p)) URL.revokeObjectURL(LIB.get(p)); LIB.set(p, URL.createObjectURL(f)); } }
+      if (!libList.length) libList = [...want.values()];
+      renderTop();
+    };
+    inp.click();
   };
 
   // ---------- rendering ----------
@@ -379,6 +431,14 @@ main { min-height: 0; display: grid; }
     topRight.replaceChildren();
     if (!S || S.phase === 'off') return;
     if (audioBlocked) topRight.append(h('button', { class: 'btn small', type: 'button', onclick: () => { audioBlocked = false; wireAudio(); if (S.question) playClip(S.question.media, S.question.gain); renderTop(); } }, 'Включить звук'));
+    if (libList.length) {
+      const d = libDone(), n = libList.length;
+      if (d >= n) topRight.append(h('span', { class: 'lib ok', title: 'Все песни этой игры уже на компьютере' }, '♪ Музыка загружена'));
+      else {
+        topRight.append(h('span', { class: 'lib' }, `♪ Музыка: ${d}/${n}` + (libErr && !libLoading ? ' — нет сети' : '')));
+        if (S.phase === 'lobby' || libErr) topRight.append(h('button', { class: 'btn ghost small', type: 'button', onclick: pickFolder, title: 'Выбрать папку с файлами песен на компьютере' }, 'С компьютера'));
+      }
+    }
     topRight.append(h('span', {}, h('b', {}, S.players.length), ` ${plural(S.players.length, 'игрок', 'игрока', 'игроков')}`));
   };
 
@@ -402,12 +462,20 @@ main { min-height: 0; display: grid; }
     }
     return null;
   }
-  function goNext() {
+  async function goNext() {
     if (!S || busy) return;
     if (S.phase === 'final' || S.phase === 'off') return;
     // Load the next clip inside the tap so the browser lets it play
     wireAudio();
-    if (S.upcoming && /\.mp4(#|$)/.test(S.upcoming)) { clearInterval(fadeId); audio.pause(); audio.src = S.upcoming; audio.load(); }
+    const up = S.upcoming && /\.mp4(#|$)/.test(S.upcoming) ? keyOf(S.upcoming) : '';
+    if (up && !LIB.has(up) && (S.phase === 'intro' || S.phase === 'reveal')) {
+      // Don't open the question on phones before the host has the music
+      busy = true; setPrimaryDisabled(true);
+      const label = primary && primary.textContent; if (primary) primary.textContent = 'Загружаю музыку…';
+      await Promise.race([loadOne(up), new Promise((r) => setTimeout(r, 15000))]);
+      busy = false; if (primary) { primary.textContent = label; setPrimaryDisabled(false); }
+    }
+    if (up) { clearInterval(fadeId); audio.pause(); audio.src = LIB.get(up) || up; curKey = up; audio.load(); }
     act('next', { step: S.step });
   }
   const primaryBtn = (st) => {
@@ -687,6 +755,7 @@ main { min-height: 0; display: grid; }
     foot.hidden = false;
     document.getElementById('reset').hidden = st.phase === 'off';
     document.getElementById('close').hidden = st.phase === 'off';
+    if (st.phase !== 'off' && st.phase !== 'final') loadSet(st);
     renderTop();
     document.getElementById('set-slot').replaceChildren(...(st.phase === 'lobby' && setPicker(st) ? [setPicker(st)] : []));
     const key = st.phase === 'off' ? 'off' : st.step + '|' + (st.set || '');

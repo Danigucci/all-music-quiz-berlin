@@ -158,6 +158,8 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       players: Object.values(players).sort((a, b) => a.joinedAt - b.joinedAt).map(({ name, team }) => ({ name, team })),
       board: rank(scores).map(({ name, team, correct, time }) => ({ name, team, correct, time })),
       total: totalOf(state),
+      // Every clip of the set, so the host screen can keep them all in memory before the game
+      media: R(state).flatMap((r) => r.questions.map(mediaOf)),
     };
     if (state.phase === 'final') out.podium = state.podium ?? 1;
     if (state.phase === 'lobby' || state.phase === 'final') return out;
