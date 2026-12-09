@@ -187,6 +187,13 @@ main { min-height: 0; display: grid; }
 
 /* Reveal */
 .rv { display: grid; grid-template-columns: 1.35fr 1fr; gap: calc(var(--u) * 4); height: 100%; min-height: 0; }
+.tl { display: grid; gap: calc(var(--u) * 2.2); padding: calc(var(--u) * 2.4) 0; }
+.tl-axis { position: relative; display: flex; justify-content: space-between; padding-top: calc(var(--u) * 3.2); font: 800 calc(var(--u) * 1.9)/1 var(--body); color: var(--muted); }
+.tl-axis::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--u) * 1); height: calc(var(--u) * .6); border-radius: 99px; background: var(--grad); }
+.tl-axis span { position: relative; }
+.tl-axis span::before { content: ""; position: absolute; left: 50%; top: calc(var(--u) * -2.8); width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); margin-left: calc(var(--u) * -.8); border-radius: 50%; background: var(--bg, #0b0a12); border: 3px solid var(--text); }
+.tl-hint { color: var(--muted); font-size: calc(var(--u) * 1.9); line-height: 1.4; max-width: 40ch; }
+.tl-year { font: 800 calc(var(--u) * 13)/0.9 var(--display); }
 .rv-left { display: grid; align-content: start; gap: calc(var(--u) * 2.4); min-height: 0; }
 .rv-left .opt { font-size: calc(var(--u) * 1.9); padding-block: calc(var(--u) * 1.1); }
 .answer { display: grid; gap: calc(var(--u) * .6); }
@@ -552,13 +559,22 @@ main { min-height: 0; display: grid; }
     )));
   }
 
+  // The big screen can't show everyone's line, so it shows the idea: a line of years with a gap
+  function tlBoard() {
+    const ticks = ['60-е', '70-е', '80-е', '90-е', '00-е', '10-е', '20-е'];
+    return h('div', { class: 'tl' },
+      h('div', { class: 'tl-axis' }, ticks.map((t) => h('span', {}, t))),
+      h('p', { class: 'tl-hint' }, 'У каждой команды — своя лента на телефоне. Поставь песню на правильное место: раньше, позже или между песнями.')
+    );
+  }
+
   function renderQuestion(st) {
     const q = st.question;
     if (qStep !== st.step) {
       qStep = st.step;
       // Count from the server's start, but never trust a clock far off from ours
       const skew = Date.now() - st.now;
-      qStart = performance.now() - Math.min(Math.max(Date.now() - skew - q.startedAt, 0), QUESTION_MS);
+      qStart = performance.now() - Math.min(Math.max(Date.now() - skew - q.startedAt, 0), q.ms || QUESTION_MS);
       if (q.kind === 'audio') playClip(q.media, q.gain);
     }
     const C = 2 * Math.PI * 90;
@@ -568,7 +584,7 @@ main { min-height: 0; display: grid; }
     const circle = (cls) => { const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', 100); c.setAttribute('cy', 100); c.setAttribute('r', 90); c.setAttribute('fill', 'none'); c.setAttribute('stroke-width', 12); c.setAttribute('class', cls); return c; };
     const arc = circle('arc'); arc.style.strokeDasharray = String(C);
     svg.append(circle('track'), arc);
-    const num = h('b', {}, '10');
+    const num = h('b', {}, String(Math.round((q.ms || QUESTION_MS) / 1000)));
     const timer = h('div', { class: 'timer' }, svg, num);
     const media = q.kind === 'photo'
       ? h('div', { class: 'photo' }, h('img', { src: q.media, alt: 'Детское фото звезды' }), h('span', {}, `№${q.num}`))
@@ -578,7 +594,7 @@ main { min-height: 0; display: grid; }
       h('div', { class: 'q-right' },
         h('span', { class: 'eyebrow' }, `${st.round.title} · ${q.num}/${q.of}`),
         h('h2', {}, q.prompt),
-        optTiles(st, false),
+        q.kind === 'timeline' ? tlBoard() : optTiles(st, false),
         h('p', { class: 'answered', id: 'answered' })
       )
     ));
@@ -586,12 +602,13 @@ main { min-height: 0; display: grid; }
     stopRaf();
     const loop = () => {
       const el = performance.now() - qStart;
-      const left = Math.max(0, QUESTION_MS - el);
+      const QMS = q.ms || QUESTION_MS;
+      const left = Math.max(0, QMS - el);
       num.textContent = Math.ceil(left / 1000);
-      arc.style.strokeDashoffset = String(C * (1 - left / QUESTION_MS));
+      arc.style.strokeDashoffset = String(C * (1 - left / QMS));
       timer.classList.toggle('low', left <= 3000);
       const everyone = S && S.phase === 'question' && S.players.length > 0 && S.answered >= S.players.length && el > 1500;
-      if ((el >= QUESTION_MS + REVEAL_GRACE_MS || everyone) && revealSent !== st.step && !busy) {
+      if ((el >= QMS + REVEAL_GRACE_MS || everyone) && revealSent !== st.step && !busy) {
         revealSent = st.step;
         act('reveal', { step: st.step });
       }
@@ -611,14 +628,19 @@ main { min-height: 0; display: grid; }
     // The song keeps playing on the answer screen until the host moves on
     const R = st.reveal;
     show(h('div', { class: 'rv' },
-      h('div', { class: 'rv-left' },
+      R.timeline ? h('div', { class: 'rv-left' },
+        h('span', { class: 'eyebrow' }, `${st.round.title} · ${st.question.num}/${st.question.of}`),
+        h('div', { class: 'tl-year grad-text' }, R.year),
+        h('div', { class: 'answer' }, h('h2', {}, R.a), R.info ? h('p', {}, R.info) : null),
+        h('p', { class: 'tl-hint' }, 'Кто поставил песню на правильное место — забирает её на свою ленту.')
+      ) : h('div', { class: 'rv-left' },
         h('span', { class: 'eyebrow' }, `${st.round.title} · ${st.question.num}/${st.question.of} · верно ${R.right} из ${st.players.length}`),
         h('div', { class: 'answer' }, h('h2', {}, R.a), R.info ? h('p', {}, R.info) : null),
         optTiles(st, true)
       ),
       // The standings stay hidden until the final, to keep the suspense
       h('div', { class: 'rv-right' },
-        h('span', { class: 'eyebrow' }, 'Ответили верно'),
+        h('span', { class: 'eyebrow' }, R.timeline ? 'Угадали место' : 'Ответили верно'),
         h('div', { style: 'font:800 calc(var(--u)*9)/1 var(--display)' }, h('span', { class: 'grad-text' }, R.right), h('span', { style: 'font-size:.4em;color:var(--muted)' }, ` из ${st.players.length}`)),
         h('p', { style: 'color:var(--muted);font-size:calc(var(--u)*1.7)' }, 'Таблица — в конце игры 🤫'),
         h('div', { style: 'margin-top:calc(var(--u)*1.4)' }, primaryBtn(st))

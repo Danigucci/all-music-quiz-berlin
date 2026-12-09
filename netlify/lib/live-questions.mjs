@@ -228,9 +228,32 @@ export const ALPHABET_ROUNDS = [
   },
 ];
 
+// Hitster-style round: every player builds their own timeline of songs by release year
+export const TIMELINE_ROUND = {
+  id: 'timeline', kind: 'timeline', title: 'Лента времени', seconds: 20,
+  rule: 'Слушай песню и поставь её на свою ленту — раньше, позже или между песнями, которые уже есть. Угадал место — песня остаётся на ленте.',
+  prompt: 'Куда на твоей ленте встанет эта песня?',
+  anchor: { year: 1991, a: 'Nirvana — Smells Like Teen Spirit' },
+  questions: [
+      { media: 'live/audio/h01.mp4', gain: 1.04, a: 'ABBA — Dancing Queen', year: 1976 },
+      { media: 'live/audio/h02.mp4', gain: 1.26, a: 'Земфира — Хочешь?', year: 2000 },
+      { media: 'live/audio/h03.mp4', gain: 2.4, a: 'Survivor — Eye of the Tiger', year: 1982 },
+      { media: 'live/audio/h04.mp4', gain: 0.86, a: 't.A.T.u. — Нас не догонят', year: 2001 },
+      { media: 'live/audio/h05.mp4', gain: 1.3, a: 'The Beatles — Hey Jude', year: 1968 },
+      { media: 'live/audio/h06.mp4', gain: 1.05, a: 'Мумий Тролль — Владивосток 2000', year: 1997 },
+      { media: 'live/audio/h07.mp4', gain: 1.06, a: 'Eminem — Lose Yourself', year: 2002 },
+      { media: 'live/audio/h08.mp4', gain: 1.84, a: 'Кино — Группа крови', year: 1988 },
+      { media: 'live/audio/h09.mp4', gain: 0.84, a: 'Daft Punk — Get Lucky', year: 2013 },
+      { media: 'live/audio/h10.mp4', gain: 0.67, a: 'Little Big — Skibidi', year: 2018 },
+      { media: 'live/audio/h11.mp4', gain: 2.48, a: 'Queen — Bohemian Rhapsody', year: 1975 },
+      { media: 'live/audio/h12.mp4', gain: 0.64, a: 'Ed Sheeran — Shape of You', year: 2017 },
+  ],
+};
+
 // Games the host can open. The first one is the default.
 export const SETS = [
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
+  { id: 'timeline', title: 'Лента времени (Hitster)', rounds: [TIMELINE_ROUND] },
   { id: 'cinema', title: 'Музыка в кино', rounds: CINEMA_ROUNDS },
   { id: 'main', title: 'Основная игра', rounds: ROUNDS },
   { id: 'romantic', title: 'Romantic Collection', rounds: ROMANTIC_ROUNDS },

@@ -47,13 +47,29 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const round = R(state)[state.round];
     const slot = state.plan[state.round][state.q];
     const src = round.questions[slot.qi];
+    const key = `${state.round}-${state.q}`;
+    if (isTimeline(round)) return { round, src, opts: [], correct: null, key };
     const all = [src.a, ...src.w];
     const opts = slot.order.map((i) => all[i]);
-    return { round, src, opts, correct: slot.order.indexOf(0), key: `${state.round}-${state.q}` };
+    return { round, src, opts, correct: slot.order.indexOf(0), key };
   };
 
   // A clip can start from a later second: the host page reads the #t= media fragment
   const mediaOf = (q) => q.media + (q.start ? `#t=${q.start}` : '');
+
+  // ---------- timeline round (like Hitster) ----------
+  // Each player has their own line of songs sorted by year and places the new song into a gap.
+  // A right gap adds the song to the line and counts as a correct answer.
+  const isTimeline = (round) => round && round.kind === 'timeline';
+  // Seconds to answer can differ per round (placing a song needs a bit longer)
+  const qMs = (state) => (R(state)[state.round]?.seconds || QUESTION_MS / 1000) * 1000;
+  const startLine = (round) => (round.anchor ? [{ y: round.anchor.year, a: round.anchor.a }] : []);
+  const lineOf = (s, round) => (s && s.lines && s.lines[round.id]) || startLine(round);
+  const fitsGap = (line, gap, year) => {
+    const lo = gap > 0 ? line[gap - 1].y : -Infinity;
+    const hi = gap < line.length ? line[gap].y : Infinity;
+    return year >= lo && year <= hi;
+  };
 
   const roundInfo = (state) => {
     const r = R(state)[state.round];
@@ -85,10 +101,12 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     if (state.phase === 'intro') return out;
 
     const { round, opts, correct, key } = current(state);
-    out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.prompt, opts };
+    out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.prompt, opts, ms: qMs(state), kind: round.kind };
     if (state.phase === 'question') {
-      const mine = PID_RE.test(pid || '') ? await store.get(`s/${state.session}/a/${key}/${pid}`, { type: 'json' }) : null;
+      const ok = PID_RE.test(pid || '');
+      const mine = ok ? await store.get(`s/${state.session}/a/${key}/${pid}`, { type: 'json' }) : null;
       out.answered = mine ? mine.opt : null;
+      if (isTimeline(round)) out.question.line = lineOf(ok ? (await readScores(state.session))[pid] : null, round);
       return out;
     }
     // reveal
@@ -96,13 +114,18 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const board = rank(scores);
     const place = board.findIndex((r) => r.pid === pid);
     const last = scores[pid]?.last;
-    out.reveal = { correct, info: current(state).src.info, a: opts[correct] };
+    const { src } = current(state);
+    out.reveal = isTimeline(round)
+      ? { timeline: true, year: src.year, a: src.a, info: src.info }
+      : { correct, info: src.info, a: opts[correct] };
     out.me = place < 0 ? null : {
       place: place + 1,
       correct: board[place].correct,
       picked: last && last.key === key ? last.opt : null,
       ms: last && last.key === key ? last.ms : null,
+      ok: last && last.key === key ? !!last.ok : null,
     };
+    if (isTimeline(round) && place >= 0) out.me.line = lineOf(scores[pid], round);
     out.players = board.length;
     return out;
   }
@@ -130,12 +153,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     if (!PID_RE.test(String(pid || ''))) return { status: 400, body: { error: 'invalid_player' } };
     const cur = current(state);
     if (key !== cur.key) return { status: 409, body: { error: 'wrong_question' } };
-    if (now() > state.startedAt + QUESTION_MS + GRACE_MS) return { status: 409, body: { error: 'closed' } };
+    if (now() > state.startedAt + qMs(state) + GRACE_MS) return { status: 409, body: { error: 'closed' } };
     const o = Number(opt);
-    if (!Number.isInteger(o) || o < 0 || o > 3) return { status: 400, body: { error: 'invalid_option' } };
+    const maxOpt = isTimeline(cur.round) ? 99 : 3;
+    if (!Number.isInteger(o) || o < 0 || o > maxOpt) return { status: 400, body: { error: 'invalid_option' } };
     if (!(await store.get(`s/${state.session}/p/${pid}`, { type: 'json' }))) return { status: 403, body: { error: 'not_joined' } };
     // Time is measured on the phone from the moment the question appeared there
-    const t = Math.min(Math.max(Math.round(Number(ms) || 0), 0), QUESTION_MS);
+    const t = Math.min(Math.max(Math.round(Number(ms) || 0), 0), qMs(state));
     const res = await store.setJSON(`s/${state.session}/a/${cur.key}/${pid}`, { opt: o, ms: t }, { onlyIfNew: true });
     return { status: 200, body: { ok: true, accepted: res?.modified !== false } };
   }
@@ -171,12 +195,12 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     }
     if (state.phase === 'intro') return out;
     const { round, src, opts, correct, key } = current(state);
-    out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.prompt, opts, media: mediaOf(src), gain: src.gain ?? 1, kind: round.kind, startedAt: state.startedAt };
+    out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.prompt, opts, media: mediaOf(src), gain: src.gain ?? 1, kind: round.kind, startedAt: state.startedAt, ms: qMs(state) };
     if (state.phase === 'question') {
       const { blobs } = await store.list({ prefix: `s/${state.session}/a/${key}/` });
       out.answered = blobs.length;
     } else {
-      out.reveal = { correct, a: src.a, info: src.info, ...state.stats };
+      out.reveal = { correct, a: src.a, info: src.info, year: src.year, timeline: isTimeline(round), ...state.stats };
     }
     out.now = now();
     return out;
@@ -226,7 +250,8 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
   async function reveal({ step } = {}) {
     const state = await readState();
     if (state.phase !== 'question' || (step && step !== stepOf(state))) return hostStatus();
-    const { key, correct } = current(state);
+    const { key, correct, round, src } = current(state);
+    const tl = isTimeline(round);
     const [players, answers, scores] = await Promise.all([
       listJson(`s/${state.session}/p/`),
       listJson(`s/${state.session}/a/${key}/`),
@@ -238,14 +263,22 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       // Late joiners start with the full time for every question they missed
       const s = scores[pid] || { correct: 0, time: state.revealed * QUESTION_MS, joinedAt: p.joinedAt };
       const a = answers[pid];
-      const ok = a ? a.opt === correct : false;
-      if (a) counts[a.opt] += 1;
+      let ok;
+      if (tl) {
+        const line = lineOf(s, round).slice();
+        ok = a ? a.opt <= line.length && fitsGap(line, a.opt, src.year) : false;
+        if (ok) line.splice(a.opt, 0, { y: src.year, a: src.a });
+        s.lines = { ...(s.lines || {}), [round.id]: line };
+      } else {
+        ok = a ? a.opt === correct : false;
+        if (a) counts[a.opt] += 1;
+      }
       if (ok) right += 1;
       s.name = p.name;
       s.team = p.team;
       s.correct += ok ? 1 : 0;
-      s.time += a ? a.ms : QUESTION_MS;
-      s.last = a ? { key, opt: a.opt, ms: a.ms } : { key, opt: null, ms: null };
+      s.time += a ? a.ms : qMs(state);
+      s.last = a ? { key, opt: a.opt, ms: a.ms, ok } : { key, opt: null, ms: null, ok: false };
       scores[pid] = s;
     }
     await store.setJSON(`s/${state.session}/scores`, scores);

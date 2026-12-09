@@ -133,6 +133,21 @@ p { margin: 0; }
 .ans:nth-child(4) .k { background: var(--teal); }
 .ans:disabled { cursor: default; }
 .ans.dim { opacity: .35; }
+.tline { display: grid; gap: 8px; }
+.gap { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 16px; border-radius: 16px; border: 2px dashed rgba(255,255,255,.28); background: transparent; color: var(--text); font: 800 16px/1.2 var(--body); text-align: left; cursor: pointer; }
+.gap .plus { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); color: var(--navy-ink); font-size: 18px; flex: none; }
+.gap:disabled { cursor: default; }
+.gap.dim { opacity: .3; }
+.gap.picked { border-style: solid; border-color: var(--text); background: var(--card-hi); }
+.card-y { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.card-y b { font: 800 22px/1 var(--display); flex: none; }
+.card-y span { color: var(--muted); font-size: 14px; }
+.tl-y { font: 800 44px/1 var(--display) !important; }
+.myline { display: grid; gap: 8px; margin-top: 14px; text-align: center; }
+.myline small { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.chips span { padding: 6px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font: 800 14px/1 var(--body); }
+.chips span.new { background: var(--pink); color: var(--navy-ink); border-color: var(--pink); }
 .ans.picked { background: var(--card-hi); border-color: var(--text); opacity: 1; }
 .ans.ok { background: rgba(61, 220, 151, 0.16); border-color: var(--good); opacity: 1; }
 .ans.no { background: rgba(255, 93, 108, 0.16); border-color: var(--bad); opacity: 1; }
@@ -320,19 +335,29 @@ p { margin: 0; }
     stopTick();
     const Q = st.question;
     if (!q || q.key !== Q.key) q = { key: Q.key, t0: performance.now(), picked: st.answered, sent: st.answered != null };
-    const secs = h('span', { class: 'secs' }, '10');
+    const QMS = Q.ms || QUESTION_MS;
+    const TL = Q.kind === 'timeline';
+    const secs = h('span', { class: 'secs' }, String(Math.round(QMS / 1000)));
     const fill = h('i');
     const bar = h('div', { class: 'bar' }, fill);
     const line = h('p', { class: 'status-line', role: 'status' });
-    const btns = Q.opts.map((opt, i) => h('button', { class: 'ans', type: 'button', onclick: () => pick(i) },
-      h('span', { class: 'k' }, KEYS[i]), h('span', {}, opt)));
+    // Timeline: a button for every gap of my line — before the first song, between songs, after the last
+    const tline = TL ? (Q.line || []) : [];
+    const gapText = (i) => i === 0 ? (tline.length ? `Раньше ${tline[0].y}` : 'Сюда')
+      : i === tline.length ? `Позже ${tline[i - 1].y}` : `Между ${tline[i - 1].y} и ${tline[i].y}`;
+    const btns = TL
+      ? tline.concat([null]).map((_, i) => h('button', { class: 'gap', type: 'button', onclick: () => pick(i) }, h('span', { class: 'plus' }, '＋'), h('span', {}, gapText(i))))
+      : Q.opts.map((opt, i) => h('button', { class: 'ans', type: 'button', onclick: () => pick(i) },
+        h('span', { class: 'k' }, KEYS[i]), h('span', {}, opt)));
+    const tlList = TL ? h('div', { class: 'tline' }, btns.flatMap((b, i) => i < tline.length
+      ? [b, h('div', { class: 'card-y' }, h('b', {}, tline[i].y), h('span', {}, tline[i].a))] : [b])) : null;
 
     const lock = () => btns.forEach((b, i) => {
       b.disabled = true;
       b.classList.toggle('picked', i === q.picked);
       b.classList.toggle('dim', i !== q.picked);
     });
-    const timeLeft = () => Math.max(0, QUESTION_MS - (performance.now() - q.t0));
+    const timeLeft = () => Math.max(0, QMS - (performance.now() - q.t0));
 
     async function pick(i) {
       if (q.picked != null || timeLeft() <= 0) return;
@@ -358,7 +383,7 @@ p { margin: 0; }
       secs.textContent = s;
       const low = left <= 3000;
       secs.classList.toggle('low', low); bar.classList.toggle('low', low);
-      fill.style.transform = `scaleX(${left / QUESTION_MS})`;
+      fill.style.transform = `scaleX(${left / QMS})`;
       if (left <= 0) {
         if (q.picked == null) { btns.forEach(b => { b.disabled = true; b.classList.add('dim'); }); line.textContent = 'Время вышло'; }
         tick = null; return;
@@ -370,8 +395,8 @@ p { margin: 0; }
       h('div', { class: 'hud' }, h('span', { class: 'eyebrow' }, `${st.round.title} · ${Q.num}/${Q.of}`), secs),
       bar,
       h('p', { class: 'prompt' }, Q.prompt),
-      h('p', { class: 'look' }, st.round.kind === 'audio' ? 'Слушай музыку в зале' : 'Смотри на экран'),
-      h('div', { class: 'answers' }, btns),
+      h('p', { class: 'look' }, st.round.kind === 'photo' ? 'Смотри на экран' : 'Слушай музыку в зале'),
+      TL ? tlList : h('div', { class: 'answers' }, btns),
       line
     );
     if (q.picked != null) { lock(); line.textContent = 'Ответ принят — ждём остальных'; }
@@ -383,12 +408,16 @@ p { margin: 0; }
     const R = st.reveal;
     const m = st.me;
     const picked = m ? m.picked : null;
-    const ok = picked === R.correct;
+    const ok = R.timeline ? !!(m && m.ok) : picked === R.correct;
     show(
       h('div', { class: 'center', style: 'padding-top:4vh' },
         h('span', { class: 'eyebrow' }, `${st.round.title} · ${st.question.num}/${st.question.of}`),
         h('p', { class: 'verdict ' + (ok ? 'ok' : 'no') }, picked == null ? 'Без ответа' : ok ? 'Верно!' : 'Мимо'),
-        h('div', { class: 'answer-card' }, h('b', {}, 'Правильный ответ'), h('p', {}, R.a), R.info ? h('small', {}, R.info) : null),
+        R.timeline
+          ? h('div', { class: 'answer-card' }, h('b', {}, 'Год выхода'), h('p', { class: 'tl-y' }, R.year), h('p', {}, R.a))
+          : h('div', { class: 'answer-card' }, h('b', {}, 'Правильный ответ'), h('p', {}, R.a), R.info ? h('small', {}, R.info) : null),
+        R.timeline && m && m.line ? h('div', { class: 'myline' }, h('small', {}, `Твоя лента · ${m.line.length} ${plural(m.line.length, 'песня', 'песни', 'песен')}`),
+          h('div', { class: 'chips' }, m.line.map((c) => h('span', { class: c.y === R.year && c.a === R.a ? 'new' : '' }, c.y)))) : null,
         // Places stay secret until the final, to keep the suspense
         m ? h('div', { class: 'stats' },
           h('div', { class: 'stat' }, h('b', {}, m.correct), h('small', {}, plural(m.correct, 'очко', 'очка', 'очков'))),
