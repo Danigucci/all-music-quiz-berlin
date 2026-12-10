@@ -290,11 +290,25 @@ function renderParticipants(list) {
   const q = $('participants-search').value.trim().toLowerCase();
   $('participants-count').textContent = list.length;
   const rows = list.filter((p) => !q || String(p.number) === q || p.team.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q));
-  $('participants-list').innerHTML = rows.length ? rows.map((p) =>
+  // Same name and team twice = probably one person with several numbers
+  const key = (p) => (p.name + '|' + p.team).toLowerCase().replace(/\s+/g, ' ').trim();
+  const seen = {}; list.forEach((p) => { seen[key(p)] = (seen[key(p)] || 0) + 1; });
+  const listHtml = rows.length ? rows.map((p) =>
     '<li class="py-2 flex items-center gap-3"><span class="rank-badge" style="background:#09070f">' + p.number + '</span>' +
     '<span class="font-semibold">' + (esc(p.name) || '—') + '</span><span class="text-zinc-500">' + (esc(p.team) || 'без команды') + '</span>' +
-    (showEmail ? '<span class="text-zinc-500 ml-auto break-all">' + esc(p.email) + '</span>' : '') + '</li>'
+    (seen[key(p)] > 1 ? '<span class="text-xs font-bold text-red-500 uppercase">дубль</span>' : '') +
+    (showEmail ? '<span class="text-zinc-500 ml-auto break-all">' + esc(p.email) + '</span>' : '') +
+    '<button type="button" class="remove-ticket ' + (showEmail ? '' : 'ml-auto ') + 'text-zinc-400 hover:text-red-500 text-sm px-2" data-n="' + p.number + '" title="Удалить номер">✕</button></li>'
   ).join('') : '<li class="py-2 text-zinc-400">Никого нет</li>';
+  // Redraw only when something changed, so a click on ✕ isn't lost to the auto-refresh
+  if ($('participants-list').innerHTML === listHtml) return;
+  $('participants-list').innerHTML = listHtml;
+  $('participants-list').querySelectorAll('.remove-ticket').forEach((b) => b.addEventListener('click', async () => {
+    const n = Number(b.dataset.n);
+    if (!confirm('Удалить номер ' + n + '? Этот e-mail и телефон больше не смогут получить номер в этой игре.')) return;
+    const r = await call('remove', { number: n });
+    if (r.ok) { lastStatus = r.data; renderStatus(r.data); }
+  }));
 }
 
 let lastStatus = null;

@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { hasBannedWord } from './live-banned.mjs';
 
 const MIN = 1;
 const MAX = 90;
@@ -63,6 +64,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     }
     if (!cleanName) return { status: 400, body: { error: 'invalid_name' } };
     if (!cleanTeam) return { status: 400, body: { error: 'invalid_team' } };
+    if (hasBannedWord(cleanName) || hasBannedWord(cleanTeam)) return { status: 400, body: { error: 'banned_word' } };
     if (!/^[A-Za-z0-9-]{8,64}$/.test(cleanDevice)) {
       return { status: 400, body: { error: 'invalid_device' } };
     }
@@ -72,6 +74,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     const deviceKey = `s/${session}/d/${cleanDevice}`;
 
     const existing = (await store.get(emailKey, { type: 'json' })) || (await store.get(deviceKey, { type: 'json' }));
+    if (existing && existing.removed) return { status: 403, body: { error: 'removed' } };
     if (existing) return { status: 200, body: { number: existing.number, existing: true, session } };
 
     const issued = await listIssued(session);
@@ -82,7 +85,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     while (free.length) {
       const idx = Math.floor(random() * free.length);
       const number = free.splice(idx, 1)[0];
-      const record = { number, name: cleanName, team: cleanTeam, email: cleanEmail, at: new Date().toISOString() };
+      const record = { number, name: cleanName, team: cleanTeam, email: cleanEmail, device: cleanDevice, at: new Date().toISOString() };
       const numberKey = `s/${session}/n/${number}`;
       const { modified } = await store.setJSON(numberKey, record, { onlyIfNew: true });
       if (!modified) continue;
@@ -219,5 +222,20 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     return adminStatus();
   }
 
-  return { publicStatus, claim, adminStatus, adminOpen, adminClose, adminSpin, adminDraw, adminPurge, adminSetPrizes };
+  // Host removes a ticket (fake or duplicate); that email and phone can't get a new number in this game
+  async function adminRemove(number) {
+    const state = await readState();
+    const n = Number(number);
+    if (!state.session || !Number.isInteger(n)) return adminStatus();
+    const key = `s/${state.session}/n/${n}`;
+    const rec = await store.get(key, { type: 'json' });
+    if (rec && !state.drawn.includes(n)) {
+      await store.setJSON(`s/${state.session}/e/${sha256(rec.email)}`, { removed: true });
+      if (rec.device) await store.setJSON(`s/${state.session}/d/${rec.device}`, { removed: true });
+      await store.delete(key);
+    }
+    return adminStatus();
+  }
+
+  return { publicStatus, claim, adminStatus, adminOpen, adminClose, adminSpin, adminDraw, adminPurge, adminSetPrizes, adminRemove };
 }

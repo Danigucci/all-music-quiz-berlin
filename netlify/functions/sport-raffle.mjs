@@ -87,6 +87,11 @@ export default async (req, context) => {
     if (action === 'open') return json(200, await raffle.adminOpen());
     if (action === 'close') return json(200, await raffle.adminClose());
     if (action === 'purge') return json(200, await raffle.adminPurge());
+    if (action === 'remove') {
+      let data;
+      try { data = await req.json(); } catch { data = {}; }
+      return json(200, await raffle.adminRemove(data?.number));
+    }
     if (action === 'spin') {
       const { status, body } = await raffle.adminSpin();
       return json(status, body);
