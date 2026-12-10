@@ -17,6 +17,17 @@ async function verified(payload) {
   return sub && sub.form_name === 'registration' ? sub : null;
 }
 
+// Junk submissions (made-up game, bad email, too many from one place) go to the Spam folder in Netlify,
+// so they don't clutter the registration list and get no reminder emails. They can be restored from Spam.
+async function markSpam(id, why) {
+  const token = process.env.NETLIFY_FORMS_TOKEN;
+  console.warn('registration marked as spam:', why, id);
+  if (!token || !/^[a-f0-9]{24}$/i.test(String(id || ''))) return;
+  try {
+    await fetch(`https://api.netlify.com/api/v1/submissions/${id}/spam`, { method: 'PUT', headers: { Authorization: `Bearer ${token}` } });
+  } catch (e) { console.error('mark spam failed', e); }
+}
+
 export const handler = async (event) => {
   let payload;
   try { payload = JSON.parse(event.body || '{}').payload; } catch { return { statusCode: 400, body: 'bad request' }; }
@@ -27,12 +38,14 @@ export const handler = async (event) => {
   const data = sub.data || {};
 
   const email = String(data.email || '').trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) return { statusCode: 200, body: 'no valid email' };
+  const spam = async (why) => { await markSpam(sub.id || payload.id, why); return { statusCode: 200, body: why }; };
+  if (data.botcheck) return spam('honeypot');
+  if (!EMAIL_RE.test(email)) return spam('no valid email');
   // Only games from the schedule, and not ones that are over
   const date = gameDateOf(data.game);
-  if (!date || !VENUES[date]) return { statusCode: 200, body: 'unknown game' };
+  if (!date || !VENUES[date]) return spam('unknown game');
   const [d, m, y] = date.split('.');
-  if (Date.parse(`${y}-${m}-${d}T23:59:59+01:00`) < Date.now()) return { statusCode: 200, body: 'past game' };
+  if (Date.parse(`${y}-${m}-${d}T23:59:59+01:00`) < Date.now()) return spam('past game');
 
   let store = null;
   try { connectLambda(event); store = getStore({ name: 'guard', consistency: 'strong' }); } catch (e) { console.error('guard store', e); }
@@ -42,7 +55,7 @@ export const handler = async (event) => {
     ['reg-mail-ip', ip, 8, 3600],                 // one connection: 8 registrations an hour
     ['reg-mail-day', 'all', 300, 24 * 3600],      // and never more than 300 mails a day in total
   ]);
-  if (!ok) { console.warn('confirmation rate-limited', ip); return { statusCode: 200, body: 'rate limited' }; }
+  if (!ok) return spam('rate limited');
 
   const clip = (v, n) => String(v || '').slice(0, n);
   const r = await sendConfirmation({

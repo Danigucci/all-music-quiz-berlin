@@ -26,12 +26,12 @@ const readBody = async (req) => {
 };
 
 
-// Guests: at most 120 requests a minute per connection (a whole bar can share one), and 15 wrong room codes per 10 minutes
+// Guests: at most 120 requests a minute per connection (a whole bar can share one), and 40 wrong room codes per 10 minutes (a whole bar shares one connection)
 async function guestAllowed(guard, ip, bucket) {
-  if (await exhausted(guard, 'code-fail', ip, 15)) return false;
+  if (await exhausted(guard, 'code-fail', ip, 40)) return false;
   return limit(guard, bucket, ip, 120, 60);
 }
-const noteCode = async (guard, ip, res) => { if (res.body && res.body.error === 'bad_code') await limit(guard, 'code-fail', ip, 16, 600); };
+const noteCode = async (guard, ip, res) => { if (res.body && res.body.error === 'bad_code') await limit(guard, 'code-fail', ip, 41, 600); };
 
 export default async (req, context) => {
   const guard = guardStore(getStore);

@@ -44,8 +44,8 @@ export async function exhausted(store, bucket, key, max, now = Date.now()) {
   } catch { return false; }
 }
 
-// Wrong admin passwords: after 15 wrong tries in 15 minutes from one connection, lock it out for the rest of the window
-export const ADMIN_FAILS = 15;
+// Wrong admin passwords: after 30 wrong tries in 15 minutes from one connection, lock it out for the rest of the window
+export const ADMIN_FAILS = 30;
 export const adminLocked = (store, ip) => exhausted(store, 'admin-fail', ip, ADMIN_FAILS);
 export const adminFailed = (store, ip) => limit(store, 'admin-fail', ip, ADMIN_FAILS + 1, 15 * 60);
 

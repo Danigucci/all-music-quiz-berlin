@@ -79,7 +79,12 @@ export default async (req, context) => {
   const due = selectDueSubmissions(submissions);
 
   let sent = 0;
+  const seen = new Set();
   for (const { submission, data, game } of due) {
+    // One reminder per address per game, and never more than 200 a day (protects against forged form floods)
+    const who = `${String(data.email).trim().toLowerCase()}|${game.dateStr}`;
+    if (seen.has(who) || sent >= 200) continue;
+    seen.add(who);
     const key = String(submission.id);
     const { modified } = await sentStore.setJSON(key, { at: new Date().toISOString() }, { onlyIfNew: true });
     if (!modified) continue;

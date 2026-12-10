@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { SCHEDULE } from './reminder-core.mjs';
 
 export const SITE_URL = 'https://kaifzeit.com';
@@ -100,6 +101,9 @@ export async function sendEmail(apiKey, { to, subject, html, text, headers }) {
 
 // store: Blobs-like { get(key,{type}), setJSON, list }.
 // Records are keyed by email; token index lives under "t:<token>" -> email.
+const digest = (v) => createHash('sha256').update(String(v || '')).digest();
+const passwordOk = (given, expected) => !!expected && timingSafeEqual(digest(given), digest(expected));
+
 export async function handleNewsletter({ route, method, query, password, body }, store, deps) {
   const { apiKey, adminPassword } = deps;
   const send = deps.send || ((m) => sendEmail(apiKey, m));
@@ -144,7 +148,7 @@ export async function handleNewsletter({ route, method, query, password, body },
 
   // Admin routes
   if (route === 'count' || route === 'send') {
-    if (!adminPassword || password !== adminPassword) return { status: 401, json: { error: 'unauthorized' } };
+    if (!passwordOk(password, adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
     const keys = (await store.list({ prefix: 'e:' })).blobs.map((b) => b.key);
     const recs = (await Promise.all(keys.map((k) => store.get(k, { type: 'json' })))).filter(Boolean);
     const active = recs.filter((r) => r.status === 'active');
@@ -177,7 +181,7 @@ export async function handleNewsletter({ route, method, query, password, body },
   }
 
   if (route === 'legacy-count' || route === 'legacy-send') {
-    if (!adminPassword || password !== adminPassword) return { status: 401, json: { error: 'unauthorized' } };
+    if (!passwordOk(password, adminPassword)) return { status: 401, json: { error: 'unauthorized' } };
     const emails = [...new Set((await deps.listRegistrantEmails()).map(normalizeEmail).filter(isValidEmail))];
     const targets = [];
     for (const email of emails) {
