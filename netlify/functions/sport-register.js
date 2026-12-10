@@ -1,3 +1,6 @@
+import { getStore } from '@netlify/blobs';
+import { ipOf, limits, guardStore, EMAIL_RE } from '../lib/guard.mjs';
+
 const PLACE = "Kvartira 62, Lübbener Str. 18, 10997 Berlin-Bezirk Friedrichshain-Kreuzberg";
 const CAL_LOCATION = "Kvartira 62, Lübbener Str. 18, 10997 Berlin";
 const GAME_HOURS = 3; // length of the calendar event
@@ -7,7 +10,7 @@ const GAMES = {
   "15.12.26": { title: "Новогодняя игра про футбол и спорт", time: "19:00", place: PLACE, price: "15 €", closeAt: "2026-12-15T19:00:00+01:00" },
 };
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405 });
   }
@@ -26,6 +29,19 @@ export default async (req) => {
 
     if (!email || !name) {
       return new Response(JSON.stringify({ error: "Missing required fields" }), { status: 400 });
+    }
+    // Field sizes and a real-looking address; then limits, because every registration sends two emails
+    const tooLong = [[name, 80], [team, 80], [phone, 80], [email, 200], [message, 500]].some(([v, n]) => v != null && String(v).length > n);
+    if (tooLong || !EMAIL_RE.test(String(email).trim())) {
+      return new Response(JSON.stringify({ error: "Invalid fields" }), { status: 400 });
+    }
+    const ok = await limits(guardStore(getStore), [
+      ['sport-reg-ip', ipOf(req, context), 6, 3600],
+      ['sport-reg-email', String(email).trim().toLowerCase(), 3, 24 * 3600],
+      ['sport-reg-day', 'all', 100, 24 * 3600],
+    ]);
+    if (!ok) {
+      return new Response(JSON.stringify({ error: "Too many registrations, try later" }), { status: 429 });
     }
 
     const apiKey = process.env.RESEND_API_KEY;

@@ -80,7 +80,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();const err=document.g
  const fd=new FormData(form);
  try{const res=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fd).toString()});
   if(!res.ok)throw new Error('HTTP '+res.status);
-  fetch('/.netlify/functions/send-confirmation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(fd))}).catch(()=>{});
+  // the confirmation email is sent by the server (submission-created) after Netlify accepts the form
   if(fd.get('newsletter_optin')==='yes'&&fd.get('email'))fetch('/api/newsletter/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:fd.get('email'),source:'form'})}).catch(()=>{});
   const o=g.selectedOptions[0];form.classList.add('hidden');
   document.getElementById('done-t').textContent=(s?'Без команды':v('team'))+' · '+n+' чел.';

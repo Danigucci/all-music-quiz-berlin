@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 
 const MIN = 1;
 const MAX = 90;
@@ -48,9 +48,11 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     return { open: state.open, session: state.session, min: MIN, max: MAX };
   }
 
-  async function claim({ name, email, team, deviceId }) {
+  async function claim({ name, email, team, deviceId, code }) {
     const state = await readState();
     if (!state.open) return { status: 403, body: { error: 'closed' } };
+    // Only people in the room know the code shown on the big screen
+    if (state.code && String(code ?? '').trim() !== state.code) return { status: 403, body: { error: 'bad_code' } };
 
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanName = String(name || '').trim().slice(0, 60);
@@ -116,6 +118,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     return {
       open: state.open,
       session: state.session,
+      code: state.code || null,
       max: MAX,
       issued: issued.length,
       participants: issued.map((r) => ({ number: r.number, name: r.name || '', team: r.team, email: r.email })),
@@ -136,7 +139,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     const prior = await readState();
     await purgeAll();
     const session = `${Date.now().toString(36)}${randomBytes(3).toString('hex')}`;
-    await writeState({ open: true, session, drawn: [], drawnPrizes: [], pendingPrize: null, prizes: prior.prizes || [] });
+    await writeState({ open: true, session, code: String(randomInt(1000, 10000)), drawn: [], drawnPrizes: [], pendingPrize: null, prizes: prior.prizes || [] });
     return adminStatus();
   }
 

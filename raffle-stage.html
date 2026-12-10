@@ -85,6 +85,7 @@ h1,h2,h3,.display{ font-family:'Baloo 2', system-ui, sans-serif; }
 </div>
 
 <audio id="draw-audio" src="audio/draw-music.mp3" preload="auto" loop></audio>
+<div id="room-code" class="hidden fixed top-4 left-4 bg-white/10 border border-white/15 rounded-2xl px-5 py-3 text-left"><div class="text-white/60 text-xs font-bold uppercase tracking-widest">Номер: kaifzeit.com/raffle.html</div><div class="text-white text-lg font-semibold">Код: <b id="room-code-val" class="display grad-brand-text text-4xl tracking-[0.2em] align-middle"></b></div></div>
 <button id="btn-logout" class="hidden fixed top-4 right-4 text-white/30 hover:text-white/70 text-sm transition">Выйти</button>
 
 <script src="js/confetti.min.js"></script>
@@ -142,6 +143,8 @@ function updateButton() {
 
 function applyStatus(s) {
   status = s;
+  $('room-code').classList.toggle('hidden', !(s.open && s.code));
+  $('room-code-val').textContent = s.code || '';
   const hasPrizes = s.prizes.length > 0;
   $('wheel-col').classList.toggle('hidden', !hasPrizes);
   $('stage-grid').classList.toggle('lg:grid-cols-2', hasPrizes);

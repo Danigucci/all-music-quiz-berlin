@@ -162,6 +162,8 @@ function renderForm(error) {
       '<input id="raffle-email" type="email" required autocomplete="email" class="w-full bg-white/5 border border-white/15 text-white placeholder-white/30 px-4 py-3 rounded-xl focus:border-[color:var(--pink)] outline-none" placeholder="you@example.com"></div>' +
       '<div><label class="block text-sm font-semibold mb-1.5" for="raffle-team">Название команды *</label>' +
       '<input id="raffle-team" type="text" required maxlength="60" class="w-full bg-white/5 border border-white/15 text-white placeholder-white/30 px-4 py-3 rounded-xl focus:border-[color:var(--pink)] outline-none"></div>' +
+      '<div><label class="block text-sm font-semibold mb-1.5" for="raffle-code">Код с экрана *</label>' +
+      '<input id="raffle-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" required placeholder="4 цифры" value="' + ((new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 4)) + '" class="w-full bg-white/5 border border-white/15 text-white placeholder-white/30 px-4 py-3 rounded-xl focus:border-[color:var(--pink)] outline-none tracking-[0.3em]"></div>' +
       '<label class="flex items-start gap-3 text-xs text-white/70 leading-relaxed"><input id="raffle-consent" type="checkbox" required class="mt-0.5 shrink-0 accent-[color:var(--pink)]">' +
       '<span>Я согласен(на) с <a href="/info/teilnahmebedingungen.html" target="_blank" class="text-brand-yellow hover:underline">условиями участия</a> и обработкой данных согласно <a href="/info/datenschutz.html" target="_blank" class="text-brand-yellow hover:underline">политике конфиденциальности</a>. Один номер на человека.</span></label>' +
       '<p id="raffle-error" class="text-sm text-[color:var(--pink)]' + (error ? '' : ' hidden') + '"></p>' +
@@ -178,6 +180,8 @@ const ERRORS = {
   invalid_name: 'Укажи, пожалуйста, своё имя.',
   invalid_team: 'Укажи, пожалуйста, название команды.',
   conflict: 'Не получилось выдать номер, попробуй ещё раз.',
+  bad_code: 'Неверный код — посмотри на экран в баре.',
+  too_many_attempts: 'Слишком много попыток. Подожди пару минут.',
 };
 
 async function onSubmit(e) {
@@ -186,11 +190,13 @@ async function onSubmit(e) {
   const email = document.getElementById('raffle-email').value.trim();
   const team = document.getElementById('raffle-team').value.trim();
   const consent = document.getElementById('raffle-consent').checked;
+  const code = document.getElementById('raffle-code').value.trim();
   const errorEl = document.getElementById('raffle-error');
   const showError = (msg) => { errorEl.textContent = msg; errorEl.classList.remove('hidden'); };
   if (!name) return showError(ERRORS.invalid_name);
   if (!team) return showError(ERRORS.invalid_team);
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showError(ERRORS.invalid_email);
+  if (!/^\d{4}$/.test(code)) return showError('Впиши 4-значный код с экрана в баре.');
   if (!consent) return showError('Нужно согласие с условиями участия.');
 
   const btn = e.target.querySelector('button[type="submit"]');
@@ -199,7 +205,7 @@ async function onSubmit(e) {
     const res = await fetch(API + '/claim', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, team, deviceId: deviceId() }),
+      body: JSON.stringify({ name, email, team, deviceId: deviceId(), code }),
     });
     const data = await res.json();
     if (!res.ok) {

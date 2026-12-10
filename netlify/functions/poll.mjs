@@ -1,4 +1,5 @@
 import { getStore } from '@netlify/blobs';
+import { limit, exhausted, ipOf, adminLocked, adminFailed, guardStore } from '../lib/guard.mjs';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createPoll } from '../lib/poll-core.mjs';
 
@@ -24,7 +25,17 @@ const readBody = async (req) => {
   try { return (await req.json()) || {}; } catch { return null; }
 };
 
-export default async (req) => {
+
+// Guests: at most 120 requests a minute per connection (a whole bar can share one), and 15 wrong room codes per 10 minutes
+async function guestAllowed(guard, ip, bucket) {
+  if (await exhausted(guard, 'code-fail', ip, 15)) return false;
+  return limit(guard, bucket, ip, 120, 60);
+}
+const noteCode = async (guard, ip, res) => { if (res.body && res.body.error === 'bad_code') await limit(guard, 'code-fail', ip, 16, 600); };
+
+export default async (req, context) => {
+  const guard = guardStore(getStore);
+  const ip = ipOf(req, context);
   const poll = createPoll(getStore({ name: 'poll', consistency: 'strong' }));
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\/poll\/?/, '');
@@ -36,14 +47,17 @@ export default async (req) => {
   if (route === 'vote' && req.method === 'POST') {
     const data = await readBody(req);
     if (!data) return json(400, { error: 'bad_request' });
-    const { status, body } = await poll.vote(data);
-    return json(status, body);
+    if (!(await guestAllowed(guard, ip, 'vote'))) return json(429, { error: 'too_many_attempts' });
+    const res = await poll.vote(data);
+    await noteCode(guard, ip, res);
+    return json(res.status, res.body);
   }
 
   if (route.startsWith('admin/') && req.method === 'POST') {
+    if (await adminLocked(guard, ip)) return json(429, { error: 'too_many_attempts' });
     const auth = isAdmin(req);
     if (auth === null) return json(503, { error: 'admin_not_configured' });
-    if (!auth) return json(401, { error: 'unauthorized' });
+    if (!auth) { await adminFailed(guard, ip); return json(401, { error: 'unauthorized' }); }
 
     const data = (await readBody(req)) || {};
     const action = route.slice('admin/'.length);

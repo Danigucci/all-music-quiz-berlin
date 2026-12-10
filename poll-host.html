@@ -69,6 +69,9 @@ input:focus { border-color: var(--pink); outline: none; }
 
 /* open: QR + counter */
 .lobby { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 5); align-items: center; }
+.room-code { display: grid; justify-items: center; gap: calc(var(--u) * .3); margin-top: calc(var(--u) * .6); color: var(--navy, #0b0a12); }
+.room-code span { font: 800 calc(var(--u) * 1.3)/1 var(--body); text-transform: uppercase; letter-spacing: .12em; opacity: .7; }
+.room-code b { font: 800 calc(var(--u) * 6)/1 var(--body); letter-spacing: .12em; }
 .qr { background: #fff; border-radius: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.6); display: grid; gap: calc(var(--u) * .8); justify-items: center; }
 .qr img { width: calc(var(--u) * 32); height: calc(var(--u) * 32); display: block; }
 .qr p { color: var(--navy-ink); font: 800 calc(var(--u) * 1.8)/1 var(--body); }
@@ -237,7 +240,7 @@ input:focus { border-color: var(--pink); outline: none; }
         : h('button', { class: 'btn ghost', type: 'button', onclick: () => act('resume') }, 'Открыть голосование'),
       h('button', { class: 'btn', type: 'button', onclick: () => act('results') }, 'Показать результаты')));
     show(h('div', { class: 'lobby' },
-      h('div', { class: 'qr' }, h('img', { src: 'qr/poll.svg', alt: 'QR-код: kaifzeit.com/poll.html' }), h('p', {}, 'kaifzeit.com/poll.html')),
+      h('div', { class: 'qr' }, h('img', { src: 'qr/poll.svg', alt: 'QR-код: kaifzeit.com/poll.html' }), h('p', {}, 'kaifzeit.com/poll.html'), st.code ? h('div', { class: 'room-code' }, h('span', {}, 'Код'), h('b', {}, st.code)) : null),
       h('div', { class: 'lobby-right' },
         h('span', { class: 'eyebrow', style: isOpen ? null : 'color:var(--muted)' }, isOpen ? 'Голосование открыто' : 'Голосование закрыто'),
         h('h1', {}, st.title ? st.title : ['Наведи камеру на QR ', h('span', { class: 'grad-text' }, 'и голосуй')]),

@@ -204,6 +204,7 @@ function renderStatus(s) {
   $('state-label').textContent = s.open ? 'Выдача номеров открыта' : (s.session ? 'Выдача закрыта' : 'Нет активной игры');
   $('state-label').className = 'font-bold text-lg ' + (s.open ? 'text-brand-yellow' : 'text-white');
   $('state-count').textContent = 'Выдано номеров: ' + s.issued + ' из ' + s.max + ' · вытянуто: ' + s.drawn.length;
+  if (s.open && s.code) $('state-count').textContent += ' · код для гостей: ' + s.code;
   $('btn-close').disabled = !s.open;
   $('btn-close').classList.toggle('opacity-40', !s.open);
   renderDrawn(s.drawn);

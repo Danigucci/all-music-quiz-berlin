@@ -242,6 +242,10 @@ p { margin: 0; }
   function renderJoin(err) {
     const name = h('input', { id: 'nm', maxlength: 24, placeholder: 'Например, Вася', autocomplete: 'nickname', value: me.name || '', 'aria-describedby': 'nm-err' });
     const team = h('input', { id: 'tm', maxlength: 32, placeholder: 'Например, Вне игры', value: me.team || '', 'aria-describedby': 'tm-err' });
+    // Room code from the big screen (or from a QR link like live.html?c=1234)
+    const urlCode = (new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 4);
+    const code = h('input', { id: 'cd', maxlength: 4, inputmode: 'numeric', autocomplete: 'off', placeholder: '4 цифры', value: urlCode, 'aria-describedby': 'cd-err' });
+    const codeErr = h('small', { class: 'err-msg', id: 'cd-err' });
     const nameErr = h('small', { class: 'err-msg', id: 'nm-err' });
     const teamErr = h('small', { class: 'err-msg', id: 'tm-err' });
     const formErr = h('p', { class: 'err-msg', role: 'alert' }, err || '');
@@ -251,11 +255,13 @@ p { margin: 0; }
       e.preventDefault();
       const okN = check(name, nameErr, 'Впиши имя — его увидят на экране');
       const okT = check(team, teamErr, 'Впиши свою команду');
+      const okC = check(code, codeErr, 'Впиши код с экрана в баре');
       if (!okN) return name.focus();
       if (!okT) return team.focus();
+      if (!okC) return code.focus();
       btn.disabled = true; formErr.textContent = '';
       try {
-        const r = await post('join', { pid, name: name.value.trim(), team: team.value.trim() });
+        const r = await post('join', { pid, name: name.value.trim(), team: team.value.trim(), code: code.value.trim() });
         if (!r.ok) {
           btn.disabled = false;
           if (r.data.error === 'banned_name' || r.data.error === 'banned_team') {
@@ -265,7 +271,13 @@ p { margin: 0; }
             input.focus();
             return;
           }
-          formErr.textContent = r.data.error === 'no_game' ? 'Игра ещё не открыта. Подожди, пока ведущий её запустит.' : 'Не получилось войти. Попробуй ещё раз.';
+          if (r.data.error === 'bad_code') { code.parentElement.classList.add('err'); codeErr.textContent = 'Неверный код — посмотри на экран в баре'; code.focus(); return; }
+          formErr.textContent = ({
+            no_game: 'Игра ещё не открыта. Подожди, пока ведущий её запустит.',
+            kicked: 'Ведущий убрал тебя из этой игры.',
+            full: 'В игре уже максимум игроков.',
+            too_many_attempts: 'Слишком много попыток. Подожди пару минут и попробуй снова.',
+          })[r.data.error] || 'Не получилось войти. Попробуй ещё раз.';
           return;
         }
         me = { name: name.value.trim(), team: team.value.trim(), session: r.data.session };
@@ -287,6 +299,7 @@ p { margin: 0; }
       h('form', { class: 'stack', novalidate: true, onsubmit: submit },
         h('div', { class: 'field' }, h('label', { for: 'nm' }, 'Твоё имя'), name, nameErr),
         h('div', { class: 'field' }, h('label', { for: 'tm' }, 'Команда'), team, teamErr),
+        h('div', { class: 'field' }, h('label', { for: 'cd' }, 'Код с экрана'), code, codeErr),
         btn, formErr
       )
     );

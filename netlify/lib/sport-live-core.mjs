@@ -1,4 +1,8 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
+
+// Room code shown on the host screen: only people in the room can join a game
+const newCode = () => String(randomInt(1000, 10000));
+const MAX_PLAYERS = 150;
 import { PRIZES, ROUNDS } from './sport-live-questions.mjs';
 import { hasBannedWord } from './live-banned.mjs';
 
@@ -112,7 +116,7 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     return out;
   }
 
-  async function join({ pid, name, team, session }) {
+  async function join({ pid, name, team, session, code }) {
     const state = await readState();
     if (state.phase === 'off' || !state.session) return { status: 409, body: { error: 'no_game' } };
     if (session && session !== state.session) return { status: 409, body: { error: 'stale_session' } };
@@ -125,6 +129,13 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     if (hasBannedWord(cleanTeam)) return { status: 400, body: { error: 'banned_team' } };
     const key = `s/${state.session}/p/${pid}`;
     const prev = await store.get(key, { type: 'json' });
+    if (!prev) {
+      // New player: must not be removed by the host, must know the code from the screen, and the room has a limit
+      if (await store.get(`s/${state.session}/x/${pid}`, { type: 'json' })) return { status: 403, body: { error: 'kicked' } };
+      if (state.code && String(code ?? '').trim() !== state.code) return { status: 403, body: { error: 'bad_code' } };
+      const { blobs } = await store.list({ prefix: `s/${state.session}/p/` });
+      if (blobs.length >= MAX_PLAYERS) return { status: 409, body: { error: 'full' } };
+    }
     await store.setJSON(key, { name: cleanName, team: cleanTeam, joinedAt: prev?.joinedAt ?? now() });
     return { status: 200, body: { ok: true, session: state.session } };
   }
@@ -157,7 +168,8 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
       prizes: await getPrizes(),
       step: stepOf(state),
       session: state.session,
-      players: Object.values(players).sort((a, b) => a.joinedAt - b.joinedAt).map(({ name, team }) => ({ name, team })),
+      players: Object.entries(players).sort(([, a], [, b]) => a.joinedAt - b.joinedAt).map(([id, { name, team }]) => ({ id, name, team })),
+      code: state.code || null,
       board: rank(scores).map(({ name, team, correct, time }) => ({ name, team, correct, time })),
       total: rounds.reduce((s, r) => s + r.questions.length, 0),
     };
@@ -199,7 +211,7 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
 
   async function newGame() {
     const prev = await readState();
-    const state = { phase: 'lobby', session: randomBytes(6).toString('hex'), plan: makePlan(), round: 0, q: 0, revealed: 0 };
+    const state = { phase: 'lobby', session: randomBytes(6).toString('hex'), code: newCode(), plan: makePlan(), round: 0, q: 0, revealed: 0 };
     await writeState(state);
     await purgeSession(prev.session);
     return hostStatus();
@@ -277,5 +289,14 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     return hostStatus();
   }
 
-  return { view, join, answer, hostStatus, newGame, close, next, reveal, announce, setPrizes };
+  // Host removes a player (e.g. a fake one); they can't come back into this game with the same phone
+  async function kick({ pid } = {}) {
+    const state = await readState();
+    if (!state.session || !PID_RE.test(String(pid || ''))) return hostStatus();
+    await store.setJSON(`s/${state.session}/x/${pid}`, true);
+    await store.delete(`s/${state.session}/p/${pid}`);
+    return hostStatus();
+  }
+
+  return { view, join, answer, hostStatus, newGame, close, next, reveal, announce, setPrizes, kick };
 }

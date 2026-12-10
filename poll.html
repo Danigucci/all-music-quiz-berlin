@@ -49,6 +49,7 @@ p { margin: 0; }
 .opt.on .dot { border: 6px solid var(--pink); }
 .btn { appearance: none; border: 0; cursor: pointer; font: 800 17px/1 var(--body); color: #fff; background: var(--grad); border-radius: 999px; padding: 18px 28px; width: 100%; box-shadow: 0 10px 30px -10px rgba(255, 79, 163, 0.7); }
 .btn:disabled { opacity: .5; box-shadow: none; }
+.code-in { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line, #ffffff33); background: transparent; color: inherit; font: 700 18px/1.2 var(--body, sans-serif); letter-spacing: .2em; text-align: center; }
 .note { text-align: center; font: 700 15px/1.3 var(--body); min-height: 1.3em; }
 .note.ok { color: var(--good); }
 .note.err { color: var(--bad); }
@@ -120,6 +121,9 @@ p { margin: 0; }
     const qs = st.questions;
     const note = h('p', { class: 'note' + (st.mine ? ' ok' : '') }, st.mine ? 'Голос принят ✓ Можно изменить, пока голосование открыто' : '');
     const btn = h('button', { class: 'btn', type: 'button' }, st.mine ? 'Изменить голос' : 'Проголосовать');
+    // First vote needs the code from the big screen (or ?c=1234 in a QR link)
+    const codeIn = st.mine ? null : h('input', { class: 'code-in', maxlength: 4, inputmode: 'numeric', autocomplete: 'off', placeholder: 'Код с экрана — 4 цифры',
+      value: (new URLSearchParams(location.search).get('c') || store.get('kz_poll_code', '') || '').replace(/\D/g, '').slice(0, 4) });
     const refresh = () => {
       const done = qs.filter((q) => Number.isInteger(picks[q.id])).length;
       btn.disabled = sending || done < qs.length;
@@ -138,10 +142,15 @@ p { margin: 0; }
       return h('div', { class: 'q' }, qs.length > 1 ? h('span', { class: 'num' }, `Вопрос ${qi + 1} из ${qs.length}`) : null, h('h2', {}, q.text), btns);
     });
     btn.addEventListener('click', async () => {
+      if (codeIn && !/^\d{4}$/.test(codeIn.value.trim())) { note.className = 'note err'; note.textContent = 'Впиши код с экрана в баре'; codeIn.focus(); return; }
       sending = true; refresh();
       try {
-        const res = await fetch(API + 'vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid, session: st.session, answers: picks }) });
+        const code = codeIn ? codeIn.value.trim() : '';
+        const res = await fetch(API + 'vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid, session: st.session, answers: picks, code }) });
         if (res.status === 409) { note.className = 'note err'; note.textContent = 'Голосование уже закрыто'; poll(); return; }
+        if (res.status === 403) { note.className = 'note err'; note.textContent = 'Неверный код — посмотри на экран в баре'; return; }
+        if (res.status === 429) { note.className = 'note err'; note.textContent = 'Слишком много попыток. Подожди пару минут'; return; }
+        if (code) store.set('kz_poll_code', code);
         if (!res.ok) throw new Error('http ' + res.status);
         st.mine = { ...picks };
         note.className = 'note ok'; note.textContent = 'Голос принят ✓ Можно изменить, пока голосование открыто';
@@ -152,7 +161,7 @@ p { margin: 0; }
     });
     show(
       h('div', { style: 'display:grid;gap:8px' }, h('span', { class: 'eyebrow' }, 'Голосование'), h('h1', {}, st.title || 'Твой выбор')),
-      cards, btn, note
+      cards, codeIn, btn, note
     );
     refresh();
   }

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 
 // Live voting: the host prepares questions, opens the vote, guests answer every question
 // on their phones, and the results appear only when the host shows them.
@@ -50,7 +50,7 @@ export function createPoll(store) {
     return base;
   }
 
-  async function vote({ pid, session, answers }) {
+  async function vote({ pid, session, answers, code }) {
     const state = await readState();
     if (state.phase !== 'open') return { status: 409, body: { error: 'closed' } };
     if (session && session !== state.session) return { status: 409, body: { error: 'stale_session' } };
@@ -61,15 +61,20 @@ export function createPoll(store) {
       if (Number.isInteger(o) && o >= 0 && o < q.options.length) picked[q.id] = o;
     }
     if (!Object.keys(picked).length) return { status: 400, body: { error: 'empty' } };
+    // A new voter must know the code from the big screen (a guest who already voted can change the vote)
+    const key = `s/${state.session}/v/${pid}`;
+    if (state.code && String(code ?? '').trim() !== state.code && !(await store.get(key, { type: 'json' }))) {
+      return { status: 403, body: { error: 'bad_code' } };
+    }
     // A guest can change their vote while voting is open
-    await store.setJSON(`s/${state.session}/v/${pid}`, { answers: picked, at: Date.now() });
+    await store.setJSON(key, { answers: picked, at: Date.now() });
     return { status: 200, body: { ok: true } };
   }
 
   // ---------- host ----------
   async function hostStatus() {
     const [state, draft, draftTitle] = await Promise.all([readState(), readDraft(), store.get('title', { type: 'json' })]);
-    const out = { phase: state.phase, title: state.title || '', draft, draftTitle: draftTitle || '', questions: state.questions || [] };
+    const out = { phase: state.phase, title: state.title || '', draft, draftTitle: draftTitle || '', questions: state.questions || [], code: state.code || null };
     if (state.phase !== 'off') {
       const votes = await listVotes(state.session);
       out.voters = votes.length;
@@ -90,7 +95,7 @@ export function createPoll(store) {
     if (!qs.length) return { error: 'no_questions', ...(await hostStatus()) };
     const prev = await readState();
     const title = (await store.get('title', { type: 'json' })) || '';
-    await writeState({ phase: 'open', session: randomBytes(6).toString('hex'), title, questions: qs });
+    await writeState({ phase: 'open', session: randomBytes(6).toString('hex'), code: String(randomInt(1000, 10000)), title, questions: qs });
     if (prev.session) await purge(prev.session);
     return hostStatus();
   }
