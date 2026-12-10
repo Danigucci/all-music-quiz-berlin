@@ -5,7 +5,7 @@
 // Prizes for the top 3, shown to players before the game and on the final podium.
 // `logo` is a path on the site (square picture, shown in a circle).
 export const PRIZES = [
-  { text: 'Билет на Jazz от @artcitypeople_berlin', logo: 'live/prizes/shadow-berlin.png' },
+  { text: 'Билет на Jazz от @artcitypeople_berlin', logo: 'live/prizes/artcitypeople.png' },
   { text: 'Gutschein 20 EUR в @kvartira62', logo: 'live/prizes/kvartira62.png' },
   { text: 'Порция пельменей от @pelmennaia__berlin' },
 ];
