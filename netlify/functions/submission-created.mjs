@@ -3,6 +3,7 @@
 import { getStore, connectLambda } from '@netlify/blobs';
 import regEmail from '../lib/registration-email.js';
 import { limits, EMAIL_RE } from '../lib/guard.mjs';
+import { handleNewsletter } from '../lib/newsletter-core.mjs';
 
 const { sendConfirmation, gameDateOf, VENUES } = regEmail;
 
@@ -62,5 +63,12 @@ export const handler = async (event) => {
     email, captain: clip(data.captain, 60), team: clip(data.team, 60), game: clip(data.game, 120),
     players: clip(data.players, 4), no_team: clip(data.no_team, 60),
   });
+  // Newsletter box ticked: send the double opt-in mail (subscription is active only after the link in it is clicked)
+  if (data.newsletter_optin === 'yes') {
+    try {
+      await handleNewsletter({ route: 'subscribe', method: 'POST', query: {}, password: '', body: { email, source: 'form' } },
+        getStore({ name: 'newsletter', consistency: 'strong' }), { apiKey: process.env.RESEND_API_KEY });
+    } catch (e) { console.error('newsletter optin', e); }
+  }
   return { statusCode: r.ok ? 200 : 502, body: r.ok ? 'sent' : r.error };
 };

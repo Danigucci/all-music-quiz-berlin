@@ -167,6 +167,7 @@ function renderForm(error) {
 }
 
 const ERRORS = {
+  consent: 'Нужно согласие с условиями участия.',
   closed: 'Выдача номеров сейчас закрыта.',
   full: 'Все номера уже разобраны.',
   invalid_email: 'Проверь, пожалуйста, email.',
@@ -200,7 +201,7 @@ async function onSubmit(e) {
     const res = await fetch(API + '/claim', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, team, deviceId: deviceId(), code }),
+      body: JSON.stringify({ name, email, team, deviceId: deviceId(), code, consent: true }),
     });
     const data = await res.json();
     if (!res.ok) {

@@ -49,7 +49,15 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     return { open: state.open, session: state.session, min: MIN, max: MAX };
   }
 
-  async function claim({ name, email, team, deviceId, code }) {
+  // Same mailbox written differently (Upper case, name+1@, g.m.a.i.l dots) counts as one person
+  function personKey(email) {
+    let [local, domain] = email.split('@');
+    local = local.replace(/\+.*$/, '');
+    if (domain === 'gmail.com' || domain === 'googlemail.com') { local = local.replace(/\./g, ''); domain = 'gmail.com'; }
+    return `${local}@${domain}`;
+  }
+
+  async function claim({ name, email, team, deviceId, code, consent }) {
     const state = await readState();
     if (!state.open) return { status: 403, body: { error: 'closed' } };
     // Only people in the room know the code shown on the big screen
@@ -62,6 +70,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     if (!EMAIL_RE.test(cleanEmail) || cleanEmail.length > 200) {
       return { status: 400, body: { error: 'invalid_email' } };
     }
+    if (consent !== true) return { status: 400, body: { error: 'consent' } };
     if (!cleanName) return { status: 400, body: { error: 'invalid_name' } };
     if (!cleanTeam) return { status: 400, body: { error: 'invalid_team' } };
     if (hasBannedWord(cleanName) || hasBannedWord(cleanTeam)) return { status: 400, body: { error: 'banned_word' } };
@@ -70,7 +79,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     }
 
     const session = state.session;
-    const emailKey = `s/${session}/e/${sha256(cleanEmail)}`;
+    const emailKey = `s/${session}/e/${sha256(personKey(cleanEmail))}`;
     const deviceKey = `s/${session}/d/${cleanDevice}`;
 
     const existing = (await store.get(emailKey, { type: 'json' })) || (await store.get(deviceKey, { type: 'json' }));
@@ -85,7 +94,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     while (free.length) {
       const idx = Math.floor(random() * free.length);
       const number = free.splice(idx, 1)[0];
-      const record = { number, name: cleanName, team: cleanTeam, email: cleanEmail, device: cleanDevice, at: new Date().toISOString() };
+      const record = { number, name: cleanName, team: cleanTeam, email: cleanEmail, device: cleanDevice, at: new Date().toISOString(), consentAt: new Date().toISOString() };
       const numberKey = `s/${session}/n/${number}`;
       const { modified } = await store.setJSON(numberKey, record, { onlyIfNew: true });
       if (!modified) continue;
@@ -230,7 +239,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     const key = `s/${state.session}/n/${n}`;
     const rec = await store.get(key, { type: 'json' });
     if (rec && !state.drawn.includes(n)) {
-      await store.setJSON(`s/${state.session}/e/${sha256(rec.email)}`, { removed: true });
+      await store.setJSON(`s/${state.session}/e/${sha256(personKey(rec.email))}`, { removed: true });
       if (rec.device) await store.setJSON(`s/${state.session}/d/${rec.device}`, { removed: true });
       await store.delete(key);
     }

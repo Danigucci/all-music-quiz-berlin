@@ -1,12 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /live-host.html
-Disallow: /sport-live-host.html
-Disallow: /poll-host.html
-Disallow: /newsletter-admin.html
-Disallow: /raffle-admin.html
-Disallow: /sport-raffle-admin.html
-Disallow: /scoreboard-admin.html
-Disallow: /sport-scoreboard-admin.html
 
 Sitemap: https://kaifzeit.com/sitemap.xml

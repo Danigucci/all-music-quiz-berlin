@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs';
 import { handleNewsletter } from '../lib/newsletter-core.mjs';
-import { ipOf, limits, adminLocked, adminFailed, guardStore, EMAIL_RE } from '../lib/guard.mjs';
+import { ipOf, adminLocked, adminFailed, guardStore } from '../lib/guard.mjs';
 
 async function listRegistrantEmails(siteId) {
   const token = process.env.NETLIFY_FORMS_TOKEN;
@@ -36,13 +36,8 @@ export default async (req, context) => {
   const nojson = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
   const triesPassword = !!req.headers.get('x-admin-password');
   if (triesPassword && (await adminLocked(guard, ip))) return nojson(429, { error: 'too_many_attempts' });
-  if (route === 'subscribe' && req.method === 'POST') {
-    // Every subscribe sends a confirmation email: one per address a day, 5 per connection an hour, 150 a day in total
-    const email = String(body?.email || '').trim().toLowerCase();
-    if (!EMAIL_RE.test(email)) return nojson(400, { error: 'invalid email' });
-    const ok = await limits(guard, [['nl-email', email, 1, 24 * 3600], ['nl-ip', ip, 5, 3600], ['nl-day', 'all', 150, 24 * 3600]]);
-    if (!ok) return nojson(200, { ok: true }); // same answer as success, so the limit can't be probed
-  }
+  // Subscribing happens only through the registration form (submission-created), never by calling this URL
+  if (route === 'subscribe') return nojson(410, { error: 'gone' });
   const out = await handleNewsletter(
     { route, method: req.method, query: Object.fromEntries(url.searchParams), password: req.headers.get('x-admin-password') || '', body },
     getStore({ name: 'newsletter', consistency: 'strong' }),
