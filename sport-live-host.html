@@ -94,6 +94,9 @@ main { min-height: 0; display: grid; }
 .set-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .set-pick .btn.small.on { color: var(--text); border-color: var(--yellow); background: var(--card); }
 .year b.long { font-size: calc(var(--u) * 6.5); line-height: 1; max-width: 12ch; }
+.right-count b { font: 800 calc(var(--u) * 12)/1 var(--display); color: var(--pink); }
+.right-count span { font: 700 calc(var(--u) * 3)/1 var(--body); color: var(--muted); }
+.secret { color: var(--muted); font-size: calc(var(--u) * 1.8); margin: 0; }
 .lobby-right { display: grid; gap: calc(var(--u) * 1.8); align-content: center; min-height: 0; }
 .count { font: 800 calc(var(--u) * 2.4)/1 var(--body); }
 .count b { color: var(--yellow); font-size: 1.5em; }
@@ -469,8 +472,10 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
         optTiles(st, true)
       ),
       h('div', { class: 'rv-right' },
-        h('span', { class: 'eyebrow' }, 'Таблица'),
-        rows(st.board, 7),
+        // No table during the game: who leads stays a secret until the final podium
+        h('span', { class: 'eyebrow' }, 'Ответили верно'),
+        h('div', { class: 'right-count' }, h('b', {}, R.right), h('span', {}, ` из ${st.players.length}`)),
+        h('p', { class: 'secret' }, 'Таблица — только в финале 🤫'),
         h('div', { style: 'margin-top:calc(var(--u)*1.4)' }, primaryBtn(st))
       )
     ));
