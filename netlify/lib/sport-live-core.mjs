@@ -3,7 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 // Room code shown on the host screen: only people in the room can join a game
 const newCode = () => String(randomInt(1000, 10000));
 const MAX_PLAYERS = 150;
-import { PRIZES, ROUNDS } from './sport-live-questions.mjs';
+import { PRIZES, SETS } from './sport-live-questions.mjs';
 import { hasBannedWord } from './live-banned.mjs';
 
 export const QUESTION_MS = 10000;
@@ -27,7 +27,13 @@ const rank = (scores) =>
     .map(([pid, s]) => ({ pid, ...s }))
     .sort((a, b) => b.correct - a.correct || a.time - b.time || a.joinedAt - b.joinedAt);
 
-export function createLive(store, { now = Date.now, random = Math.random, rounds = ROUNDS, prizes = PRIZES } = {}) {
+export function createLive(store, { now = Date.now, random = Math.random, sets = SETS, rounds, prizes = PRIZES } = {}) {
+  if (rounds) sets = [{ id: 'main', title: 'Игра', rounds }];
+  // Each game is played with one question set, picked when the host opens it
+  const setOf = (state) => sets.find((s) => s.id === state.set) || sets[0];
+  const R = (state) => setOf(state).rounds;
+  const setList = sets.map(({ id, title }) => ({ id, title }));
+  const totalOf = (state) => R(state).reduce((s, r) => s + r.questions.length, 0);
   // Prizes can be edited by the host; fall back to the defaults from the question bank
   const getPrizes = async () => {
     const saved = await store.get('prizes', { type: 'json' });
@@ -52,11 +58,12 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
   };
 
   // Each game gets its own question order and option order
-  const makePlan = () =>
-    rounds.map((r) => shuffle(r.questions.map((_, i) => i), random).map((qi) => ({ qi, order: shuffle([0, 1, 2, 3], random) })));
+  // A question can have 2 to 4 options (the right one plus its wrong ones)
+  const makePlan = (rounds) =>
+    rounds.map((r) => shuffle(r.questions.map((_, i) => i), random).map((qi) => ({ qi, order: shuffle([0, ...r.questions[qi].w.map((_, i) => i + 1)], random) })));
 
   const current = (state) => {
-    const round = rounds[state.round];
+    const round = R(state)[state.round];
     const slot = state.plan[state.round][state.q];
     const src = round.questions[slot.qi];
     const all = [src.a, ...src.w];
@@ -68,8 +75,8 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
   const mediaOf = (q) => q.media || null;
 
   const roundInfo = (state) => {
-    const r = rounds[state.round];
-    return { index: state.round, count: rounds.length, title: r.title, rule: r.rule, kind: r.kind, id: r.id };
+    const r = R(state)[state.round];
+    return { index: state.round, count: R(state).length, title: r.title, rule: r.rule, kind: r.kind, id: r.id };
   };
 
   // ---------- players ----------
@@ -85,7 +92,7 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
       const hidden = me >= 0 && me + 1 <= 3 && me + 1 < (state.podium ?? 1);
       return {
         ...base,
-        total: rounds.reduce((s, r) => s + r.questions.length, 0),
+        total: totalOf(state),
         me: me < 0 ? null : hidden ? { pending: true } : { place: me + 1, correct: board[me].correct, time: board[me].time },
         players: board.length,
       };
@@ -148,7 +155,7 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     if (key !== cur.key) return { status: 409, body: { error: 'wrong_question' } };
     if (now() > state.startedAt + QUESTION_MS + GRACE_MS) return { status: 409, body: { error: 'closed' } };
     const o = Number(opt);
-    if (!Number.isInteger(o) || o < 0 || o > 3) return { status: 400, body: { error: 'invalid_option' } };
+    if (!Number.isInteger(o) || o < 0 || o >= cur.opts.length) return { status: 400, body: { error: 'invalid_option' } };
     if (!(await store.get(`s/${state.session}/p/${pid}`, { type: 'json' }))) return { status: 403, body: { error: 'not_joined' } };
     // Time is measured on the phone from the moment the question appeared there
     const t = Math.min(Math.max(Math.round(Number(ms) || 0), 0), QUESTION_MS);
@@ -160,18 +167,21 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
 
   async function hostStatus() {
     const state = await readState();
-    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes() };
+    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes(), sets: setList, set: setOf(state).id };
     const players = await listJson(`s/${state.session}/p/`);
     const scores = await readScores(state.session);
     const out = {
       phase: state.phase,
       prizes: await getPrizes(),
+      set: setOf(state).id,
+      game: setOf(state).title,
+      sets: setList,
       step: stepOf(state),
       session: state.session,
       players: Object.entries(players).sort(([, a], [, b]) => a.joinedAt - b.joinedAt).map(([id, { name, team }]) => ({ id, name, team })),
       code: state.code || null,
       board: rank(scores).map(({ name, team, correct, time }) => ({ name, team, correct, time })),
-      total: rounds.reduce((s, r) => s + r.questions.length, 0),
+      total: totalOf(state),
     };
     if (state.phase === 'final') out.podium = state.podium ?? 1;
     if (state.phase === 'lobby' || state.phase === 'final') return out;
@@ -179,11 +189,11 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     // What comes next, so the host screen can preload it
     if (state.phase === 'intro' || state.phase === 'reveal') {
       const nx = nextSlot(state);
-      if (nx) out.upcoming = mediaOf(rounds[nx.round].questions[state.plan[nx.round][nx.q].qi]);
+      if (nx) out.upcoming = mediaOf(R(state)[nx.round].questions[state.plan[nx.round][nx.q].qi]);
     }
     if (state.phase === 'intro') return out;
     const { round, src, opts, correct, key } = current(state);
-    out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.prompt, opts, media: mediaOf(src), big: src.big, sub: src.sub, kind: round.kind, startedAt: state.startedAt };
+    out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.screenPrompt ? (src.prompt || round.prompt) : round.prompt, opts, media: mediaOf(src), big: src.big, sub: src.sub, kind: round.kind, startedAt: state.startedAt };
     if (state.phase === 'question') {
       const { blobs } = await store.list({ prefix: `s/${state.session}/a/${key}/` });
       out.answered = blobs.length;
@@ -196,8 +206,8 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
 
   const nextSlot = (state) => {
     if (state.phase === 'intro') return { round: state.round, q: 0 };
-    if (state.q + 1 < rounds[state.round].questions.length) return { round: state.round, q: state.q + 1 };
-    if (state.round + 1 < rounds.length) return { round: state.round + 1, q: 0 };
+    if (state.q + 1 < R(state)[state.round].questions.length) return { round: state.round, q: state.q + 1 };
+    if (state.round + 1 < R(state).length) return { round: state.round + 1, q: 0 };
     return null;
   };
 
@@ -209,18 +219,28 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     }
   }
 
-  async function newGame() {
+  async function newGame({ set } = {}) {
     const prev = await readState();
-    const state = { phase: 'lobby', session: randomBytes(6).toString('hex'), code: newCode(), plan: makePlan(), round: 0, q: 0, revealed: 0 };
+    const chosen = sets.find((s) => s.id === set) || setOf(prev);
+    const state = { phase: 'lobby', session: randomBytes(6).toString('hex'), code: newCode(), set: chosen.id, plan: makePlan(chosen.rounds), round: 0, q: 0, revealed: 0 };
     await writeState(state);
     await purgeSession(prev.session);
+    return hostStatus();
+  }
+
+  // Switch the question set while still in the lobby; joined players stay
+  async function pickSet({ set } = {}) {
+    const state = await readState();
+    const chosen = sets.find((s) => s.id === set);
+    if (state.phase !== 'lobby' || !chosen || chosen.id === setOf(state).id) return hostStatus();
+    await writeState({ ...state, set: chosen.id, plan: makePlan(chosen.rounds), round: 0, q: 0 });
     return hostStatus();
   }
 
   // Closed between quiz nights: players see a "closed" screen and can't join
   async function close() {
     const prev = await readState();
-    await writeState({ phase: 'off' });
+    await writeState({ phase: 'off', set: prev.set });
     await purgeSession(prev.session);
     return hostStatus();
   }
@@ -260,7 +280,7 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
 
   async function next({ step } = {}) {
     const state = await readState();
-    if (state.phase === 'off') return newGame();
+    if (state.phase === 'off') return newGame({ set: setOf(state).id });
     if (step && step !== stepOf(state)) return hostStatus();
     if (state.phase === 'lobby') {
       await writeState({ ...state, phase: 'intro', round: 0, q: 0 });
@@ -298,5 +318,5 @@ export function createLive(store, { now = Date.now, random = Math.random, rounds
     return hostStatus();
   }
 
-  return { view, join, answer, hostStatus, newGame, close, next, reveal, announce, setPrizes, kick };
+  return { view, join, answer, hostStatus, newGame, pickSet, close, next, reveal, announce, setPrizes, kick };
 }

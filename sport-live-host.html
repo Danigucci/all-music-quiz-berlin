@@ -90,6 +90,10 @@ main { min-height: 0; display: grid; }
 .qr { background: #fff; border-radius: calc(var(--u) * 2.4); padding: calc(var(--u) * 1.6); display: grid; gap: calc(var(--u) * 1); justify-items: center; box-shadow: 0 30px 80px -30px rgba(0,0,0,.8); }
 .qr img { width: calc(var(--u) * 30); height: calc(var(--u) * 30); display: block; }
 .qr p { color: var(--navy); font: 800 calc(var(--u) * 1.9)/1 var(--body); }
+.sets { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.set-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.set-pick .btn.small.on { color: var(--text); border-color: var(--yellow); background: var(--card); }
+.year b.long { font-size: calc(var(--u) * 6.5); line-height: 1; max-width: 12ch; }
 .lobby-right { display: grid; gap: calc(var(--u) * 1.8); align-content: center; min-height: 0; }
 .count { font: 800 calc(var(--u) * 2.4)/1 var(--body); }
 .count b { color: var(--yellow); font-size: 1.5em; }
@@ -338,16 +342,23 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     prizes.map((p, i) => h('div', { class: 'prize' }, h('span', { class: 'pl' }, i + 1), p.logo ? h('img', { src: p.logo, alt: '' }) : h('span'), h('span', {}, p.text)))
   ) : null;
 
+  // Lobby only: switch the question set without kicking anyone out
+  const setPicker = (st) => st.sets && st.sets.length > 1 ? h('div', { class: 'set-pick' },
+    st.sets.map(x => h('button', { class: 'btn ghost small' + (x.id === st.set ? ' on' : ''), type: 'button',
+      onclick: () => { if (x.id !== st.set) act('set', { set: x.id }); } }, x.title))
+  ) : null;
+
   function renderLobby(st) {
     const names = h('div', { class: 'names', id: 'names' });
     const count = h('p', { class: 'count', id: 'count' });
     show(h('div', { class: 'lobby' },
       h('div', { class: 'qr' }, h('img', { src: 'qr/sport-live.svg', alt: 'QR-код: kaifzeit.com/sport-live.html' }), h('p', {}, 'kaifzeit.com/sport-live.html'), st.code ? h('div', { class: 'room-code' }, h('span', {}, 'Код для входа'), h('b', {}, st.code)) : null),
       h('div', { class: 'lobby-right' },
-        h('span', { class: 'eyebrow' }, 'KAIFZEIT SPORT LIVE'),
+        h('span', { class: 'eyebrow' }, 'KAIFZEIT SPORT LIVE' + (st.game ? ' · ' + st.game : '')),
         h('h1', { style: 'font-size:calc(var(--u)*4.6)' }, 'Наведи камеру на QR ', h('span', { class: 'grad-text' }, 'и введи код')),
         prizeList(st.prizes),
         count, names,
+        setPicker(st),
         h('div', {}, primaryBtn(st))
       )
     ));
@@ -413,7 +424,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     const num = h('b', {}, '10');
     const timer = h('div', { class: 'timer' }, svg, num);
     const media = q.kind === 'text'
-      ? h('div', { class: 'year' }, h('b', {}, q.big), q.sub ? h('span', {}, q.sub) : null)
+      ? h('div', { class: 'year' }, h('b', { class: String(q.big).length > 5 ? 'long' : '' }, q.big), q.sub ? h('span', {}, q.sub) : null)
       : h('div', { class: 'photo' + (q.kind === 'logo' ? ' logo' : '') }, h('img', { src: q.media, alt: '' }), h('span', {}, `№${q.num}`));
     show(h('div', { class: 'q' },
       h('div', { class: 'q-left ' + (q.kind === 'text' ? 'text-q' : 'photo-q') }, media, timer),
@@ -591,12 +602,15 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
 
   function renderOff(st) {
     stopRaf();
-    primary = h('button', { class: 'btn', type: 'button', onclick: () => act('new') }, 'Открыть игру');
+    const sets = st.sets && st.sets.length ? st.sets : [{ id: '', title: 'Открыть игру' }];
+    const btns = sets.map((x, i) => h('button', { class: x.id === st.set || (!st.set && i === 0) ? 'btn' : 'btn ghost', type: 'button', onclick: () => act('new', x.id ? { set: x.id } : {}) },
+      sets.length > 1 ? 'Открыть: ' + x.title : x.title));
+    primary = btns.find(b => b.className === 'btn') || btns[0];
     show(h('div', { class: 'intro off' },
       h('span', { class: 'eyebrow' }, 'Игра закрыта'),
       h('h1', {}, 'KAIFZEIT SPORT LIVE'),
       h('p', {}, 'Сейчас гости видят, что игра закрыта, и не могут в неё войти. Открой игру во время квиза, выведи этот экран на большой телевизор и дай гостям отсканировать QR-код.'),
-      primary,
+      h('div', { class: 'sets' }, btns),
       prizeEditor(st)
     ));
   }
@@ -607,12 +621,14 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     document.getElementById('reset').hidden = st.phase === 'off';
     document.getElementById('close').hidden = st.phase === 'off';
     renderTop();
-    if ((st.phase === 'off' ? 'off' : st.step) === shown) {
+    // The lobby is drawn again when the host switches the question set
+    const key = st.phase === 'off' ? 'off|' + (st.set || '') : st.step + '|' + (st.set || '');
+    if (key === shown) {
       if (st.phase === 'lobby') updateLobby(st);
       if (st.phase === 'question') updateQuestion(st);
       return;
     }
-    shown = st.phase === 'off' ? 'off' : st.step;
+    shown = key;
     if (st.phase !== 'final') showTable = false;
     if (st.phase === 'off') renderOff(st);
     else if (st.phase === 'lobby') renderLobby(st);
@@ -666,7 +682,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
 
   document.getElementById('logout').addEventListener('click', () => logout());
   document.getElementById('reset').addEventListener('click', () => {
-    if (confirm('Начать новую игру? Текущие игроки и результаты удалятся, всем нужно будет войти заново.')) act('new');
+    if (confirm('Начать новую игру? Текущие игроки и результаты удалятся, всем нужно будет войти заново.')) act('new', S && S.set ? { set: S.set } : {});
   });
   document.getElementById('close').addEventListener('click', () => {
     if (confirm('Закрыть игру? Игроки и результаты удалятся, а гости увидят, что игра закрыта, пока ты её снова не откроешь.')) act('close');
