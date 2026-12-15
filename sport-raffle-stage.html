@@ -92,7 +92,8 @@ a.grad-brand,button.grad-brand{ box-shadow:0 0 28px -6px rgba(201,236,155,.45); 
 </div>
 
 <audio id="draw-audio" src="audio/draw-music.mp3" preload="auto" loop></audio>
-<div id="room-code" class="hidden fixed top-4 left-4 bg-white/10 border border-white/15 rounded-2xl px-5 py-3 text-left"><div class="text-white/60 text-xs font-bold uppercase tracking-widest">Номер: kaifzeit.com/sport-raffle.html</div><div class="text-white text-lg font-semibold">Код: <b id="room-code-val" class="display grad-brand-text text-4xl tracking-[0.2em] align-middle"></b></div></div>
+<!-- Room code for guests: top centre, so the logo in the corner never covers it -->
+<div id="room-code" class="hidden bg-white/10 border border-white/15 rounded-2xl text-center" style="position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:30; padding:10px 28px;"><div class="text-white/70 font-bold uppercase tracking-widest" style="font-size:clamp(12px,1.6vh,18px)">kaifzeit.com/sport-raffle.html · код для номера</div><b id="room-code-val" class="display grad-brand-text" style="display:block; font-size:clamp(40px,8vh,96px); line-height:1.05; letter-spacing:.18em; padding-left:.18em"></b></div>
 <button id="btn-logout" class="hidden fixed top-4 right-4 text-white/30 hover:text-white/70 text-sm transition">Выйти</button>
 
 <script src="js/confetti.min.js"></script>
