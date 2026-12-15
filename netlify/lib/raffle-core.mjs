@@ -186,7 +186,10 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     const remaining = remainingPrizeIndexes(state);
     if (!remaining.length) return { status: 409, body: { error: 'no_prizes_left' } };
     if (!(await undrawnCandidates(state)).length) return { status: 409, body: { error: 'nothing_to_draw' } };
-    const prizeIndex = remaining[Math.floor(random() * remaining.length)];
+    // The prize on the last line of the list is the main one: it always comes last, the others in random order
+    const mainIndex = prizes.length - 1;
+    const pool = remaining.length > 1 ? remaining.filter((i) => i !== mainIndex) : remaining;
+    const prizeIndex = pool[Math.floor(random() * pool.length)];
     await writeState({ ...state, pendingPrize: prizeIndex });
     return { status: 200, body: { prizeIndex, prize: prizes[prizeIndex], remainingPrizes: remaining.length } };
   }
