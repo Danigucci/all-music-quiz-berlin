@@ -22,6 +22,26 @@
 .xmas .xm-hello b{color:#f1a9ce}
 .xmas .xm-hello span{display:inline-block;padding:9px 18px;border:1px solid #f1a9ce40;border-radius:999px;background:linear-gradient(90deg,#d6283b22,#1f6b4a22)}
 
+
+/* More Santa hats: on game cards, photo carousels, the two big choice cards and the join blocks */
+.xmas .xm-hat{position:absolute;z-index:3;pointer-events:none;width:54px;height:47px;left:-20px;top:-26px;transform:rotate(-24deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 56'%3E%3Cpath d='M6 44C10 22 26 6 44 8c8 1 12 9 10 18l-4 2c0-8-4-12-9-12C30 16 22 30 22 44z' fill='%23d6283b'/%3E%3Cpath d='M44 8c8 1 12 9 10 18' fill='none' stroke='%23a51d2c' stroke-width='2'/%3E%3Crect x='2' y='40' width='28' height='11' rx='5.5' fill='%23fff'/%3E%3Ccircle cx='53' cy='30' r='6.5' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 4px 6px #0006)}
+.xmas .xm-hat.xm-in{left:auto;right:18px;top:14px;width:64px;height:56px;transform:rotate(14deg) scaleX(-1)}
+.xmas .xm-hat.xm-sm{width:40px;height:35px;left:-14px;top:-20px}
+
+/* Christmas baubles hanging from the garland at the page edges (desktop only) */
+.xmas .xm-baubles{position:absolute;left:0;right:0;top:100%;height:0;pointer-events:none;z-index:4}
+.xmas .xm-b{position:absolute;top:0;width:2px;background:linear-gradient(#c9b37a,#8f7a45);transform-origin:top center;animation:xm-swing 4s ease-in-out infinite alternate;animation-delay:var(--d)}
+.xmas .xm-b:after{content:"";position:absolute;left:50%;bottom:-2px;transform:translate(-50%,100%);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 32% 30%,#ffffffcc 0 8%,transparent 22%),radial-gradient(circle at 50% 50%,var(--c),color-mix(in srgb,var(--c) 55%,#000));box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.xmas .xm-b:before{content:"";position:absolute;left:50%;bottom:-3px;transform:translateX(-50%);width:9px;height:6px;border-radius:2px;background:#c9b37a}
+@keyframes xm-swing{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+
+/* Snow lying on top of the footer */
+.xmas .xm-snowcap{display:block;width:100%;height:22px;margin-bottom:-6px;pointer-events:none}
+
+@media (max-width:1100px){.xmas .xm-baubles{display:none}}
+@media (max-width:600px){.xmas .xm-hat{width:40px;height:35px;left:-10px;top:-20px}.xmas .xm-hat.xm-in{width:48px;height:42px;right:12px;top:12px}}
+
 @media (max-width:600px){.xmas a.brand:before{left:-9px;top:-1px;width:24px;height:21px}.xmas .xm-garland{bottom:-19px}}
-@media (prefers-reduced-motion:reduce){.xmas .xm-bulbs i{animation:none}.xmas .xm-snow{display:none}}
+@media (prefers-reduced-motion:reduce){.xmas .xm-bulbs i,.xmas .xm-b{animation:none}.xmas .xm-snow{display:none}}
 @media print{.xmas .xm-snow,.xmas .xm-garland,.xmas .xm-hello{display:none}}

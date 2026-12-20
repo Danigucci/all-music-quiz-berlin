@@ -29,6 +29,37 @@
       header.insertAdjacentElement('afterend', hello);
     }
 
+    // Santa hats on cards and photos
+    function hat(el, cls) {
+      if (!el || el.querySelector(':scope > .xm-hat')) return;
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      var h = document.createElement('span'); h.className = 'xm-hat' + (cls ? ' ' + cls : ''); h.setAttribute('aria-hidden', 'true');
+      el.appendChild(h);
+    }
+    document.querySelectorAll('.choice').forEach(function (el) { hat(el, 'xm-in'); });
+    document.querySelectorAll('.hc-frame, .sport-event, .join').forEach(function (el) { hat(el); });
+    // Game cards are drawn by the page script, so wait a moment for them
+    setTimeout(function () { document.querySelectorAll('.game-card').forEach(function (el) { hat(el, 'xm-sm'); }); }, 600);
+
+    // Baubles hanging at the left and right edges under the header
+    if (header) {
+      var bb = document.createElement('div'); bb.className = 'xm-baubles'; bb.setAttribute('aria-hidden', 'true');
+      var spec = [[2.2, 46, 24, '#d6283b'], [5.2, 84, 30, '#f1a9ce'], [8, 30, 20, '#ffd36b'], [92, 36, 22, '#8ddbd8'], [94.8, 78, 30, '#d6283b'], [97.6, 50, 24, '#2f9e66']];
+      spec.forEach(function (b, i) {
+        bb.innerHTML += '<i class="xm-b" style="left:' + b[0] + '%;height:' + b[1] + 'px;--s:' + b[2] + 'px;--c:' + b[3] + ';--d:' + (-i * 0.7) + 's"></i>';
+      });
+      header.appendChild(bb);
+    }
+
+    // Snow lying on the footer
+    var foot = document.querySelector('footer, .footer');
+    if (foot) {
+      var cap = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      cap.setAttribute('class', 'xm-snowcap'); cap.setAttribute('viewBox', '0 0 1200 22'); cap.setAttribute('preserveAspectRatio', 'none'); cap.setAttribute('aria-hidden', 'true');
+      cap.innerHTML = '<path d="M0 22V10C60 2 120 14 190 8S320 0 400 9 540 16 620 7 760 1 850 10 990 15 1070 6 1160 4 1200 9V22Z" fill="#f4f1f6" opacity=".92"/>';
+      foot.parentNode.insertBefore(cap, foot);
+    }
+
     // Light snowfall (stops when the tab is hidden; off for "reduce motion")
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var c = document.createElement('canvas'); c.className = 'xm-snow'; c.setAttribute('aria-hidden', 'true');
