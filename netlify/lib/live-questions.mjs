@@ -250,8 +250,38 @@ export const TIMELINE_ROUND = {
   ],
 };
 
+export const WORLD_TIMELINE_ROUND = {
+  id: 'world', kind: 'timeline', title: 'Вокруг света', seconds: 20,
+  rule: 'Песни о городах и странах со всего света. Слушай и ставь песню на свою ленту — раньше, позже или между песнями, которые уже есть. Угадал место — песня остаётся на ленте.',
+  prompt: 'Куда на твоей ленте встанет эта песня?',
+  anchor: { year: 1985, a: 'USA for Africa — We Are the World' },
+  questions: [
+      { media: 'live/audio/w01.mp4', gain: 2.51, a: 'Кар-Мэн — Лондон, гуд бай!', year: 1991 },
+      { media: 'live/audio/w02.mp4', gain: 0.78, a: 'Shakira — Waka Waka (This Time for Africa)', year: 2010 },
+      { media: 'live/audio/w03.mp4', gain: 0.92, a: 'Pet Shop Boys — Go West', year: 1993 },
+      { media: 'live/audio/w04.mp4', gain: 1.51, a: 'Би-2 feat. Oxxxymiron — Пора возвращаться домой', year: 2017 },
+      { media: 'live/audio/w05.mp4', gain: 1.17, a: 'Toto — Africa', year: 1982 },
+      { media: 'live/audio/w06.mp4', gain: 1.64, a: 'Dschinghis Khan — Moskau', year: 1979 },
+      { media: 'live/audio/w07.mp4', gain: 0.62, a: 'PSY — Gangnam Style', year: 2012 },
+      { media: 'live/audio/w08.mp4', gain: 1.17, a: 'Самоцветы — Мой адрес — Советский Союз', year: 1973 },
+      { media: 'live/audio/w09.mp4', gain: 0.95, a: 'Звери — Районы-кварталы', year: 2004 },
+      { media: 'live/audio/w10.mp4', gain: 1.88, a: 'Louis Armstrong — What a Wonderful World', year: 1967 },
+      { media: 'live/audio/w11.mp4', gain: 0.83, a: 'Madonna — La Isla Bonita', year: 1986 },
+      { media: 'live/audio/w12.mp4', gain: 0.92, a: 'Boney M. — Rivers of Babylon', year: 1978 },
+      { media: 'live/audio/w13.mp4', gain: 0.66, a: 'Little Big — Uno', year: 2020 },
+      { media: 'live/audio/w14.mp4', gain: 2.63, a: 'Alphaville — Big in Japan', year: 1984 },
+      { media: 'live/audio/w15.mp4', gain: 0.75, a: 'Мумий Тролль — Владивосток 2000', year: 1997 },
+      { media: 'live/audio/w16.mp4', gain: 1.01, a: 'Joe Dassin — Les Champs-Élysées', year: 1969 },
+      { media: 'live/audio/w17.mp4', gain: 0.91, a: 'The Beatles — Back in the U.S.S.R.', year: 1968 },
+      { media: 'live/audio/w18.mp4', gain: 0.98, a: 'Daft Punk — Around the World', year: 1997 },
+      { media: 'live/audio/w19.mp4', gain: 1.43, a: 'Eagles — Hotel California', year: 1976 },
+      { media: 'live/audio/w20.mp4', gain: 2.04, a: 'Sting — Englishman in New York', year: 1987 },
+  ],
+};
+
 // Games the host can open. The first one is the default.
 export const SETS = [
+  { id: 'world', title: 'Вокруг света (Hitster, 20 песен)', rounds: [WORLD_TIMELINE_ROUND] },
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
   { id: 'timeline', title: 'Лента времени (Hitster)', rounds: [TIMELINE_ROUND] },
   { id: 'cinema', title: 'Музыка в кино', rounds: CINEMA_ROUNDS },
