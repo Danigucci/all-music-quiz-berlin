@@ -91,9 +91,9 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
     const free = [];
     for (let n = MIN; n <= MAX; n++) if (!taken.has(n)) free.push(n);
 
+    // Numbers are handed out in order: the first guest gets 1, the next 2, and so on
     while (free.length) {
-      const idx = Math.floor(random() * free.length);
-      const number = free.splice(idx, 1)[0];
+      const number = free.shift();
       const record = { number, name: cleanName, team: cleanTeam, email: cleanEmail, device: cleanDevice, at: new Date().toISOString(), consentAt: new Date().toISOString() };
       const numberKey = `s/${session}/n/${number}`;
       const { modified } = await store.setJSON(numberKey, record, { onlyIfNew: true });
