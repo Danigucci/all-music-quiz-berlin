@@ -827,7 +827,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     };
     let label, onclick;
     if (!allOut) { label = shownFrom - 1 === 1 ? 'Кто победил?' : `${shownFrom - 1} место`; onclick = announceNext; }
-    else if (sp && !st.specialShown) { label = `Спецприз · ${sp.place} место`; onclick = spinSpecial; }
+    else if (sp && !st.specialShown) { label = 'Спецприз 🎁'; onclick = spinSpecial; }
     else {
       const order = sp ? ['podium', 'special', 'table'] : ['podium', 'table'];
       const nextView = order[(order.indexOf(finView) + 1) % order.length];
@@ -843,7 +843,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     let eyebrow = 'Итоги игры', title = 'Победители', body = h('div', { class: 'podium' }, pod(1), pod(0), pod(2));
     if (allOut && finView === 'table') { eyebrow = `Все игроки · ${b.length}`; title = 'Таблица'; body = table; }
     if (allOut && finView === 'special' && sp) {
-      eyebrow = `Специальный приз · ${sp.place} место`;
+      eyebrow = st.specialShown ? `Специальный приз · ${sp.place} место` : 'Специальный приз · случайное место';
       title = st.specialShown ? `Приз уходит на ${sp.place} место!` : 'Кому достанется?';
       body = specialView(st);
     }

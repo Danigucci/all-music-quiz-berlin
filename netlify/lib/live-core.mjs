@@ -129,7 +129,8 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       // Top-3 players learn their place only when the host announces it on the big screen
       const special = await getSpecial();
       const isSpecial = special && me >= 0 && me + 1 === special.place;
-      const hidden = me >= 0 && ((me + 1 <= 3 && me + 1 < (state.podium ?? 1)) || (isSpecial && !state.specialShown));
+      // While the extra prize is not drawn yet, nobody sees their place: otherwise the winner (and everyone else) could guess it
+      const hidden = me >= 0 && ((me + 1 <= 3 && me + 1 < (state.podium ?? 1)) || (special && board.length >= special.place && !state.specialShown));
       return {
         ...base,
         total: totalOf(state),
