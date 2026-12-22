@@ -9,6 +9,9 @@ export const PRIZES = [
   { text: 'Gutschein 20 EUR в @kvartira62', logo: 'live/prizes/kvartira62.png' },
   { text: 'Порция пельменей от @pelmennaia__berlin', logo: 'live/prizes/pelmennaia.png' },
 ];
+// Extra prize for one more place (e.g. 8th), announced after the podium; editable on the host screen.
+// `place: 0` switches it off.
+export const SPECIAL_PRIZE = { place: 8, text: 'Две ночи в Праге от Villa Wagner' };
 // Logos the host can pick in the prize editor on live-host.html (files in /live/prizes)
 export const PRIZE_LOGOS = [
   { label: '@artcitypeople_berlin', logo: 'live/prizes/artcitypeople.png' },

@@ -3,7 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 // Room code shown on the host screen: only people in the room can join a game
 const newCode = () => String(randomInt(1000, 10000));
 const MAX_PLAYERS = 150;
-import { PRIZES, PRIZE_LOGOS, SETS } from './live-questions.mjs';
+import { PRIZES, PRIZE_LOGOS, SPECIAL_PRIZE, SETS } from './live-questions.mjs';
 import { hasBannedWord } from './live-banned.mjs';
 
 export const QUESTION_MS = 10000;
@@ -50,6 +50,21 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       .filter((p) => p.text);
     await store.setJSON('prizes', clean);
     return clean;
+  }
+
+  // One extra prize for a fixed place (e.g. 8th), shown after the podium
+  const getSpecial = async () => {
+    const saved = await store.get('special', { type: 'json' });
+    const sp = saved && typeof saved === 'object' ? saved : SPECIAL_PRIZE;
+    return sp && sp.place > 3 && sp.text ? sp : null;
+  };
+  async function setSpecial(sp) {
+    if (sp === null) { await store.delete('special'); return; }
+    if (sp === undefined) return;
+    const place = Math.max(0, Math.min(200, parseInt(sp?.place, 10) || 0));
+    const text = String(sp?.text ?? '').trim().slice(0, 120);
+    const logo = logoOk.has(sp?.logo) ? sp.logo : '';
+    await store.setJSON('special', logo ? { place, text, logo } : { place, text });
   }
 
   const readState = async () => (await store.get('state', { type: 'json' })) || { phase: 'off' };
@@ -112,11 +127,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       const board = rank(await readScores(state.session));
       const me = board.findIndex((r) => r.pid === pid);
       // Top-3 players learn their place only when the host announces it on the big screen
-      const hidden = me >= 0 && me + 1 <= 3 && me + 1 < (state.podium ?? 1);
+      const special = await getSpecial();
+      const isSpecial = special && me >= 0 && me + 1 === special.place;
+      const hidden = me >= 0 && ((me + 1 <= 3 && me + 1 < (state.podium ?? 1)) || (isSpecial && !state.specialShown));
       return {
         ...base,
         total: totalOf(state),
-        me: me < 0 ? null : hidden ? { pending: true } : { place: me + 1, correct: board[me].correct, time: board[me].time },
+        me: me < 0 ? null : hidden ? { pending: true } : { place: me + 1, correct: board[me].correct, time: board[me].time, ...(isSpecial ? { special } : {}) },
         players: board.length,
       };
     }
@@ -198,7 +215,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
 
   async function hostStatus() {
     const state = await readState();
-    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes(), prizeLogos: PRIZE_LOGOS, sets: setList };
+    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes(), prizeLogos: PRIZE_LOGOS, special: await getSpecial(), sets: setList };
     const players = await listJson(`s/${state.session}/p/`);
     const scores = await readScores(state.session);
     const out = {
@@ -217,7 +234,8 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       // Every clip of the set, so the host screen can keep them all in memory before the game
       media: R(state).flatMap((r) => r.questions.map(mediaOf)),
     };
-    if (state.phase === 'final') out.podium = state.podium ?? 1;
+    if (state.phase === 'final') { out.podium = state.podium ?? 1; out.specialShown = !!state.specialShown; }
+    out.special = await getSpecial();
     if (state.phase === 'lobby' || state.phase === 'final') return out;
     out.round = roundInfo(state);
     // What comes next, so the host screen can preload it
@@ -319,7 +337,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
   }
 
   // `step` is what the host screen was showing, so a double tap can't skip a question
-  const stepOf = (state) => `${state.phase}:${state.round}-${state.q}` + (state.phase === 'final' ? `:${state.podium ?? 1}` : '');
+  const stepOf = (state) => `${state.phase}:${state.round}-${state.q}` + (state.phase === 'final' ? `:${state.podium ?? 1}${state.specialShown ? ':s' : ''}` : '');
 
   async function next({ step } = {}) {
     const state = await readState();
@@ -352,6 +370,14 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     return hostStatus();
   }
 
+  // After the podium: reveal who gets the extra prize (the player on `special.place`)
+  async function announceSpecial({ step } = {}) {
+    const state = await readState();
+    if (state.phase !== 'final' || (step && step !== stepOf(state)) || (state.podium ?? 1) > 1) return hostStatus();
+    if (await getSpecial()) await writeState({ ...state, specialShown: true });
+    return hostStatus();
+  }
+
   // Host removes a player (e.g. a fake one); they can't come back into this game with the same phone
   async function kick({ pid } = {}) {
     const state = await readState();
@@ -361,5 +387,5 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     return hostStatus();
   }
 
-  return { view, join, answer, hostStatus, newGame, pickSet, close, next, reveal, announce, kick, setPrizes };
+  return { view, join, answer, hostStatus, newGame, pickSet, close, next, reveal, announce, kick, setPrizes, setSpecial, announceSpecial };
 }

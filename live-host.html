@@ -241,6 +241,16 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
 .board.two { grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: calc(var(--u) * 3); align-content: start; }
 
 @media (prefers-reduced-motion: reduce) { .screen, .eq span, .name { animation: none !important; } }
+/* Extra prize (e.g. 8th place): top-10 table, a highlight runs over the rows and stops on the winner */
+.sp-head { display: grid; gap: calc(var(--u) * .6); }
+.sp-prize { display: inline-flex; align-items: center; gap: calc(var(--u) * 1); font: 700 calc(var(--u) * 2)/1.2 var(--body); color: var(--yellow); }
+.sp-prize img { width: calc(var(--u) * 4); height: calc(var(--u) * 4); border-radius: 50%; object-fit: cover; background: #fff; }
+.board.top10 .row { transition: transform .12s, box-shadow .12s, background .12s; }
+.board.top10 .row.hot { background: var(--card-hi); border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); transform: scale(1.03); }
+.board.top10 .row.win { background: linear-gradient(135deg, rgba(255,79,163,.35), rgba(34,214,232,.3)); border-color: transparent; box-shadow: 0 0 0 3px var(--pink), 0 20px 60px -20px var(--pink); transform: scale(1.06); animation: winpop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.board.top10 .row.win .pl { background: var(--grad); color: #fff; }
+.board.top10 .row .tag { grid-column: 2 / -1; font: 800 calc(var(--u) * 1.4)/1.1 var(--body); margin-top: calc(var(--u) * -.4); color: #fff; letter-spacing: .04em; }
+@keyframes winpop { from { transform: scale(.9); } }
 /* Prize editor (modal, opened with the "Призы" button) */
 .pz-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(5, 4, 9, .78); backdrop-filter: blur(6px); }
 .pz-box { width: min(760px, 92vw); max-height: 92vh; overflow: auto; background: #120f1d; border: 1px solid var(--line); border-radius: 22px; padding: 28px 30px; display: grid; gap: 14px; text-align: left; }
@@ -730,6 +740,8 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
   }
 
   let rolling = false, celebrate = 0, showTable = false;
+  // Final screen view: 'podium' → (extra prize) 'special' → 'table' → back to 'podium'
+  let finView = 'podium', spinning = false, spCelebrate = false;
   async function announceNext() {
     if (!S || S.phase !== 'final' || rolling || busy || S.podium <= 1) return;
     const place = S.podium - 1;
@@ -741,6 +753,52 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     await act('announce', { step: S.step });
     rolling = false;
   }
+  const hasSpecial = (st) => st.special && st.special.place > 3 && st.board.length >= st.special.place;
+
+  // The highlight runs over the top-10 rows, slows down and lands on the winning place
+  async function spinSpecial() {
+    if (!S || spinning || busy || !hasSpecial(S) || S.specialShown) return;
+    spinning = true;
+    finView = 'special'; shown = ''; render(S);
+    if (primary) primary.disabled = true;
+    const rowsEl = [...document.querySelectorAll('.board.top10 .row')];
+    const target = S.special.place - 1;
+    const sec = 4.2;
+    const roll = drumRoll(sec);
+    const t0 = performance.now();
+    let i = 0;
+    await new Promise((done) => {
+      (function step() {
+        const p = Math.min(1, (performance.now() - t0) / (sec * 1000));
+        rowsEl.forEach((r) => r.classList.remove('hot'));
+        let next = Math.floor(Math.random() * rowsEl.length);
+        if (next === i) next = (next + 1) % rowsEl.length;
+        i = p > 0.93 ? target : next;
+        rowsEl[i]?.classList.add('hot');
+        if (p >= 1) return done();
+        setTimeout(step, 70 + 380 * p * p);
+      })();
+    });
+    await roll;
+    spCelebrate = true;
+    spinning = false;
+    await act('special', { step: S.step });
+  }
+
+  function specialView(st) {
+    const sp = st.special, top = st.board.slice(0, 10), won = st.specialShown;
+    const board = h('div', { class: 'board top10 two' }, top.map((r, i) => {
+      const win = won && i + 1 === sp.place;
+      return h('div', { class: 'row' + (win ? ' win' : '') },
+        h('span', { class: 'pl' }, i + 1),
+        h('span', { class: 'nm' }, r.name, ' ', h('small', {}, `· ${r.team}`)),
+        h('span', { class: 'sc' }, r.correct),
+        h('span', { class: 'tm' }, fmtTime(r.time)),
+        win ? h('span', { class: 'tag' }, '🎉 ' + sp.text) : null);
+    }));
+    board.style.gridTemplateRows = `repeat(${Math.ceil(top.length / 2)}, auto)`;
+    return board;
+  }
 
   function renderFinal(st) {
     stopRaf();
@@ -748,6 +806,9 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     const b = st.board;
     const shownFrom = st.podium ?? 1; // places >= this are announced
     const allOut = shownFrom <= 1;
+    const sp = hasSpecial(st) ? st.special : null;
+    if (!allOut) finView = 'podium';
+    if (st.specialShown && finView === 'podium' && spCelebrate) finView = 'special';
     const pod = (i) => {
       const place = i + 1, r = b[i], prize = st.prizes && st.prizes[i];
       if (!r) return h('div');
@@ -764,25 +825,47 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
         h('div', { class: 'blk' }, place)
       );
     };
-    const label = !allOut ? (shownFrom - 1 === 1 ? 'Кто победил?' : `${shownFrom - 1} место`) : showTable ? 'К подиуму' : 'Вся таблица';
-    primary = h('button', { class: 'btn', type: 'button', onclick: () => {
-      if (!allOut) announceNext();
-      else { showTable = !showTable; shown = ''; render(S); }
-    } }, label);
+    let label, onclick;
+    if (!allOut) { label = shownFrom - 1 === 1 ? 'Кто победил?' : `${shownFrom - 1} место`; onclick = announceNext; }
+    else if (sp && !st.specialShown) { label = `Спецприз · ${sp.place} место`; onclick = spinSpecial; }
+    else {
+      const order = sp ? ['podium', 'special', 'table'] : ['podium', 'table'];
+      const nextView = order[(order.indexOf(finView) + 1) % order.length];
+      label = nextView === 'podium' ? 'К подиуму' : nextView === 'special' ? `Приз за ${sp.place} место` : 'Вся таблица';
+      onclick = () => { finView = nextView; shown = ''; render(S); };
+    }
+    primary = h('button', { class: 'btn', type: 'button', onclick }, label);
+    if (spinning) primary.disabled = true;
     const perCol = Math.ceil(Math.min(b.length, 14) / 2);
     const table = rows(b, 14);
     table.classList.add('two');
     table.style.gridTemplateRows = `repeat(${perCol}, auto)`;
+    let eyebrow = 'Итоги игры', title = 'Победители', body = h('div', { class: 'podium' }, pod(1), pod(0), pod(2));
+    if (allOut && finView === 'table') { eyebrow = `Все игроки · ${b.length}`; title = 'Таблица'; body = table; }
+    if (allOut && finView === 'special' && sp) {
+      eyebrow = `Специальный приз · ${sp.place} место`;
+      title = st.specialShown ? `Приз уходит на ${sp.place} место!` : 'Кому достанется?';
+      body = specialView(st);
+    }
     show(h('div', { class: 'fin' },
       h('div', { class: 'fin-head' },
-        h('div', { style: 'display:grid;gap:calc(var(--u)*1)' },
-          h('span', { class: 'eyebrow' }, allOut && showTable ? `Все игроки · ${b.length}` : 'Итоги игры'),
-          h('h1', {}, allOut && showTable ? 'Таблица' : 'Победители')),
+        h('div', { class: 'sp-head' },
+          h('span', { class: 'eyebrow' }, eyebrow),
+          h('h1', {}, title),
+          allOut && finView === 'special' && sp ? h('span', { class: 'sp-prize' }, sp.logo ? h('img', { src: sp.logo, alt: '' }) : null, sp.text) : null),
         primary
       ),
-      allOut && showTable ? table : h('div', { class: 'podium' }, pod(1), pod(0), pod(2))
+      body
     ));
+    // Tables must not run under the footer: shrink them to the space that is left
+    const bd = app.querySelector('.fin > .board');
+    if (bd) {
+      bd.style.zoom = '';
+      const avail = app.getBoundingClientRect().bottom - bd.getBoundingClientRect().top;
+      if (avail > 0 && bd.scrollHeight > avail) bd.style.zoom = Math.max(0.6, avail / bd.scrollHeight).toFixed(3);
+    }
     if (celebrate && celebrate >= shownFrom) { fireConfetti(celebrate); celebrate = 0; }
+    if (spCelebrate && st.specialShown && finView === 'special') { spCelebrate = false; fireConfetti(1); }
   }
 
   function renderOff(st) {
@@ -814,7 +897,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
       return;
     }
     shown = key;
-    if (st.phase !== 'final') showTable = false;
+    if (st.phase !== 'final') { showTable = false; finView = 'podium'; }
     if (st.phase === 'off') renderOff(st);
     else if (st.phase === 'lobby') renderLobby(st);
     else if (st.phase === 'intro') renderIntro(st);
@@ -879,6 +962,14 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
         logos.map(l => h('option', { value: l.logo, selected: l.logo === p.logo ? 'selected' : null }, l.label)));
       return { el: h('div', { class: 'pz-row' }, h('b', {}, i + 1), text, logo), text, logo };
     });
+    // Extra prize for one more place (e.g. 8th), drawn after the podium
+    const sp = (S && S.special) || {};
+    const spPlace = h('input', { type: 'number', min: '4', max: '200', value: sp.place || '', placeholder: '8', 'aria-label': 'Место', style: 'text-align:center;padding:12px 4px' });
+    const spText = h('input', { type: 'text', maxlength: '120', value: sp.text || '', placeholder: 'Например: поездка в Прагу' });
+    const spLogo = h('select', { 'aria-label': 'Логотип' },
+      h('option', { value: '' }, 'Без логотипа'),
+      logos.map(l => h('option', { value: l.logo, selected: l.logo === sp.logo ? 'selected' : null }, l.label)));
+    const spRow = h('div', { class: 'pz-row', style: 'grid-template-columns:64px 1fr 210px' }, spPlace, spText, spLogo);
     const msg = h('span', { class: 'pz-msg' });
     const close = () => modal.remove();
     const send = async (body, btn) => {
@@ -890,7 +981,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
         close();
       } catch (e) { msg.textContent = 'Не удалось сохранить'; btn.disabled = false; }
     };
-    const save = h('button', { class: 'btn', type: 'button', onclick: () => send({ prizes: rows.map(r => ({ text: r.text.value, logo: r.logo.value })) }, save) }, 'Сохранить призы');
+    const save = h('button', { class: 'btn', type: 'button', onclick: () => send({ prizes: rows.map(r => ({ text: r.text.value, logo: r.logo.value })), special: { place: spText.value.trim() ? spPlace.value : 0, text: spText.value, logo: spLogo.value } }, save) }, 'Сохранить призы');
     const reset = h('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (confirm('Вернуть призы по умолчанию из кода сайта?')) send({ reset: true }, reset); } }, 'Сбросить');
     const modal = h('div', { class: 'pz-modal', onclick: (e) => { if (e.target === modal) close(); } },
       h('div', { class: 'pz-box' },
@@ -898,6 +989,9 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
         h('h2', {}, 'Призы за 1–3 места'),
         rows.map(r => r.el),
         h('p', { class: 'pz-note' }, 'Пустая строка — приза за это место нет. Гости увидят изменения сразу, на телефонах и на подиуме в конце.'),
+        h('span', { class: 'eyebrow', style: 'margin-top:8px' }, 'Спецприз за место (разыгрывается после подиума)'),
+        spRow,
+        h('p', { class: 'pz-note' }, 'Слева — номер места (например 8), дальше приз. После 1 места на экране появится кнопка розыгрыша: таблица топ-10, подсветка бегает по строкам и останавливается на этом месте. Пустой текст — спецприза нет.'),
         h('div', { class: 'pz-actions' }, save, h('button', { class: 'btn ghost small', type: 'button', onclick: close }, 'Отмена'), reset, msg)));
     modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') save.click(); e.stopPropagation(); });
     document.body.append(modal);

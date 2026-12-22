@@ -448,7 +448,7 @@ p { margin: 0; }
       waitScreen('Объявляем победителей…', 'Смотри на большой экран — сейчас узнаешь своё место!');
       return;
     }
-    const prize = m && st.prizes && st.prizes[m.place - 1];
+    const prize = m && (m.special || (st.prizes && st.prizes[m.place - 1]));
     show(h('div', { class: 'center' },
       h('span', { class: 'eyebrow' }, 'Игра окончена'),
       m ? [

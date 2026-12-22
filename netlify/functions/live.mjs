@@ -69,7 +69,12 @@ export default async (req, context) => {
     if (action === 'reveal') return json(200, await live.reveal(data));
     if (action === 'announce') return json(200, await live.announce(data));
     if (action === 'kick') return json(200, await live.kick(data));
-    if (action === 'prizes') { await live.setPrizes(data.reset ? null : data.prizes); return json(200, await live.hostStatus()); }
+    if (action === 'prizes') {
+      await live.setPrizes(data.reset ? null : data.prizes);
+      await live.setSpecial(data.reset ? null : data.special);
+      return json(200, await live.hostStatus());
+    }
+    if (action === 'special') return json(200, await live.announceSpecial(data));
   }
 
   return json(404, { error: 'not_found' });
