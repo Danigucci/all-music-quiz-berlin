@@ -3,7 +3,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 // Room code shown on the host screen: only people in the room can join a game
 const newCode = () => String(randomInt(1000, 10000));
 const MAX_PLAYERS = 150;
-import { PRIZES, SETS } from './live-questions.mjs';
+import { PRIZES, PRIZE_LOGOS, SETS } from './live-questions.mjs';
 import { hasBannedWord } from './live-banned.mjs';
 
 export const QUESTION_MS = 10000;
@@ -33,6 +33,25 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
   const setOf = (state) => sets.find((s) => s.id === state.set) || sets[0];
   const R = (state) => setOf(state).rounds;
   const setList = sets.map(({ id, title }) => ({ id, title }));
+  // Prizes can be edited by the host on the host screen; fall back to the defaults from the question bank
+  const logoOk = new Set(PRIZE_LOGOS.map((l) => l.logo));
+  const getPrizes = async () => {
+    const saved = await store.get('prizes', { type: 'json' });
+    return Array.isArray(saved) ? saved : prizes;
+  };
+  async function setPrizes(list) {
+    if (list === null) { await store.delete('prizes'); return prizes; }
+    const clean = (Array.isArray(list) ? list : []).slice(0, 3)
+      .map((p) => {
+        const text = String(p?.text ?? '').trim().slice(0, 120);
+        const logo = logoOk.has(p?.logo) ? p.logo : '';
+        return logo ? { text, logo } : { text };
+      })
+      .filter((p) => p.text);
+    await store.setJSON('prizes', clean);
+    return clean;
+  }
+
   const readState = async () => (await store.get('state', { type: 'json' })) || { phase: 'off' };
   const writeState = (state) => store.setJSON('state', state);
   const readScores = async (session) => (await store.get(`s/${session}/scores`, { type: 'json' })) || {};
@@ -86,7 +105,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
 
   async function view(pid) {
     const state = await readState();
-    const base = { phase: state.phase, session: state.session || null, prizes };
+    const base = { phase: state.phase, session: state.session || null, prizes: await getPrizes() };
     if (state.phase !== 'off') base.game = setOf(state).title;
     if (state.phase === 'off' || state.phase === 'lobby') return base;
     if (state.phase === 'final') {
@@ -179,12 +198,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
 
   async function hostStatus() {
     const state = await readState();
-    if (state.phase === 'off') return { phase: 'off', prizes, sets: setList };
+    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes(), prizeLogos: PRIZE_LOGOS, sets: setList };
     const players = await listJson(`s/${state.session}/p/`);
     const scores = await readScores(state.session);
     const out = {
       phase: state.phase,
-      prizes,
+      prizes: await getPrizes(),
+      prizeLogos: PRIZE_LOGOS,
       step: stepOf(state),
       session: state.session,
       set: setOf(state).id,
@@ -341,5 +361,5 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     return hostStatus();
   }
 
-  return { view, join, answer, hostStatus, newGame, pickSet, close, next, reveal, announce, kick };
+  return { view, join, answer, hostStatus, newGame, pickSet, close, next, reveal, announce, kick, setPrizes };
 }

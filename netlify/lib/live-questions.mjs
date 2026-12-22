@@ -9,6 +9,13 @@ export const PRIZES = [
   { text: 'Gutschein 20 EUR в @kvartira62', logo: 'live/prizes/kvartira62.png' },
   { text: 'Порция пельменей от @pelmennaia__berlin' },
 ];
+// Logos the host can pick in the prize editor on live-host.html (files in /live/prizes)
+export const PRIZE_LOGOS = [
+  { label: '@artcitypeople_berlin', logo: 'live/prizes/artcitypeople.png' },
+  { label: '@kvartira62', logo: 'live/prizes/kvartira62.png' },
+  { label: '@shadow.berlin', logo: 'live/prizes/shadow-berlin.png' },
+  { label: '@khinkali_station', logo: 'live/prizes/khinkali-station.png' },
+];
 
 export const ROUNDS = [
   {

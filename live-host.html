@@ -241,6 +241,19 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
 .board.two { grid-template-columns: 1fr 1fr; grid-auto-flow: column; column-gap: calc(var(--u) * 3); align-content: start; }
 
 @media (prefers-reduced-motion: reduce) { .screen, .eq span, .name { animation: none !important; } }
+/* Prize editor (modal, opened with the "Призы" button) */
+.pz-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(5, 4, 9, .78); backdrop-filter: blur(6px); }
+.pz-box { width: min(760px, 92vw); max-height: 92vh; overflow: auto; background: #120f1d; border: 1px solid var(--line); border-radius: 22px; padding: 28px 30px; display: grid; gap: 14px; text-align: left; }
+.pz-box h2 { margin: 0; font-size: 26px; }
+.pz-row { display: grid; grid-template-columns: 34px 1fr 210px; gap: 10px; align-items: center; }
+.pz-row b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--navy-ink); background: var(--yellow); }
+.pz-row:nth-of-type(2) b { background: #d9d6f5; }
+.pz-row:nth-of-type(3) b { background: var(--orange); }
+.pz-row input, .pz-row select { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: 16px; }
+.pz-row select option { background: #120f1d; }
+.pz-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.pz-msg { color: var(--muted); font-size: 15px; }
+.pz-note { color: var(--muted); font-size: 14px; margin: 0; }
 </style>
 <link rel="icon" type="image/png" href="brand/music-favicon.png">
 <link rel="apple-touch-icon" href="brand/music-apple-touch-icon.png">
@@ -257,6 +270,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
   <footer class="foot" id="foot" hidden>
     <div class="tools">
       <button class="btn ghost small" type="button" id="fs">Во весь экран</button>
+      <button class="btn ghost small" type="button" id="prizes-btn">Призы</button>
       <button class="btn ghost small" type="button" id="reset">Новая игра</button>
       <button class="btn ghost small" type="button" id="close">Закрыть игру</button>
       <button class="btn ghost small" type="button" id="logout">Выйти</button>
@@ -852,6 +866,45 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     renderLogin(msg);
   }
 
+  // ---------- prize editor ----------
+  function openPrizes() {
+    if (document.querySelector('.pz-modal')) return;
+    const cur = (S && S.prizes) || [];
+    const logos = (S && S.prizeLogos) || [];
+    const rows = [0, 1, 2].map(i => {
+      const p = cur[i] || {};
+      const text = h('input', { type: 'text', maxlength: '120', value: p.text || '', placeholder: 'Приз за ' + (i + 1) + ' место' });
+      const logo = h('select', { 'aria-label': 'Логотип' },
+        h('option', { value: '' }, 'Без логотипа'),
+        logos.map(l => h('option', { value: l.logo, selected: l.logo === p.logo ? 'selected' : null }, l.label)));
+      return { el: h('div', { class: 'pz-row' }, h('b', {}, i + 1), text, logo), text, logo };
+    });
+    const msg = h('span', { class: 'pz-msg' });
+    const close = () => modal.remove();
+    const send = async (body, btn) => {
+      btn.disabled = true; msg.textContent = 'Сохраняю…';
+      try {
+        const r = await api('prizes', body);
+        ++seq; S = r;
+        if (r.phase === 'off' || r.phase === 'lobby') { shown = ''; render(r); }
+        close();
+      } catch (e) { msg.textContent = 'Не удалось сохранить'; btn.disabled = false; }
+    };
+    const save = h('button', { class: 'btn', type: 'button', onclick: () => send({ prizes: rows.map(r => ({ text: r.text.value, logo: r.logo.value })) }, save) }, 'Сохранить призы');
+    const reset = h('button', { class: 'btn ghost small', type: 'button', onclick: () => { if (confirm('Вернуть призы по умолчанию из кода сайта?')) send({ reset: true }, reset); } }, 'Сбросить');
+    const modal = h('div', { class: 'pz-modal', onclick: (e) => { if (e.target === modal) close(); } },
+      h('div', { class: 'pz-box' },
+        h('span', { class: 'eyebrow' }, 'Экран ведущего'),
+        h('h2', {}, 'Призы за 1–3 места'),
+        rows.map(r => r.el),
+        h('p', { class: 'pz-note' }, 'Пустая строка — приза за это место нет. Гости увидят изменения сразу, на телефонах и на подиуме в конце.'),
+        h('div', { class: 'pz-actions' }, save, h('button', { class: 'btn ghost small', type: 'button', onclick: close }, 'Отмена'), reset, msg)));
+    modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') save.click(); e.stopPropagation(); });
+    document.body.append(modal);
+    rows[0].text.focus();
+  }
+  document.getElementById('prizes-btn').addEventListener('click', openPrizes);
+
   document.getElementById('logout').addEventListener('click', () => logout());
   document.getElementById('reset').addEventListener('click', () => {
     if (confirm('Начать новую игру? Текущие игроки и результаты удалятся, всем нужно будет войти заново.')) { audio.pause(); act('new', S && S.set ? { set: S.set } : {}); }
@@ -863,7 +916,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea')) return;
+    if (e.target.closest('input, textarea, select') || document.querySelector('.pz-modal')) return;
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
       if (e.target.closest('button') && e.key !== 'ArrowRight') return; // the button handles its own Space/Enter
       e.preventDefault();
