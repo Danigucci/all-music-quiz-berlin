@@ -339,8 +339,56 @@ export const XMAS_TIMELINE_ROUND = {
   ],
 };
 
+export const HITS10_ROUNDS = [
+  {
+    id: 'hits10f', kind: 'audio', title: 'Зарубежные хиты 2010–2025',
+    rule: 'Звучит фрагмент песни — выбери исполнителя и название.',
+    prompt: 'Что это за песня?',
+    questions: [
+      { media: 'live/audio/nf01.mp4', gain: 1.16, a: 'Adele — Rolling in the Deep', w: ['Adele — Someone Like You', 'Duffy — Mercy', 'Amy Winehouse — Rehab'], info: 'Альбом «21», 2010' },
+      { media: 'live/audio/nf02.mp4', gain: 0.84, a: 'Gotye — Somebody That I Used to Know', w: ['Foster the People — Pumped Up Kicks', 'fun. — We Are Young', 'Of Monsters and Men — Little Talks'], info: 'feat. Kimbra, 2011' },
+      { media: 'live/audio/nf03.mp4', gain: 1.0, a: 'Pharrell Williams — Happy', w: ['Pharrell Williams — Freedom', 'Daft Punk — Get Lucky', 'Bruno Mars — Treasure'], info: 'Из м/ф «Гадкий я 2», 2013' },
+      { media: 'live/audio/nf04.mp4', gain: 0.69, a: 'Avicii — Wake Me Up', w: ['Avicii — Hey Brother', 'Swedish House Mafia — Don\'t You Worry Child', 'Calvin Harris — Summer'], info: 'Альбом «True», 2013' },
+      { media: 'live/audio/nf05.mp4', gain: 0.84, a: 'Mark Ronson feat. Bruno Mars — Uptown Funk', w: ['Bruno Mars — 24K Magic', 'Mark Ronson feat. Amy Winehouse — Valerie', 'Justin Timberlake — Can\'t Stop the Feeling!'], info: '2014' },
+      { media: 'live/audio/nf06.mp4', gain: 0.7, a: 'Luis Fonsi & Daddy Yankee — Despacito', w: ['Enrique Iglesias — Bailando', 'J Balvin — Mi Gente', 'Daddy Yankee — Gasolina'], info: '2017' },
+      { media: 'live/audio/nf07.mp4', gain: 0.91, a: 'Billie Eilish — bad guy', w: ['Billie Eilish — Lovely', 'Lorde — Royals', 'Lana Del Rey — Summertime Sadness'], info: 'Альбом «When We All Fall Asleep, Where Do We Go?», 2019' },
+      { media: 'live/audio/nf08.mp4', gain: 0.81, a: 'The Weeknd — Blinding Lights', w: ['The Weeknd — Starboy', 'Dua Lipa — Don\'t Start Now', 'Harry Styles — Watermelon Sugar'], info: 'Альбом «After Hours», 2019' },
+      { media: 'live/audio/nf09.mp4', gain: 1.06, a: 'Lewis Capaldi — Someone You Loved', w: ['Lewis Capaldi — Before You Go', 'James Arthur — Say You Won\'t Let Go', 'Sam Smith — Too Good at Goodbyes'], info: '2018' },
+      { media: 'live/audio/nf10.mp4', gain: 0.79, a: 'Dua Lipa — Levitating', w: ['Dua Lipa — Physical', 'Doja Cat — Say So', 'Ava Max — Kings & Queens'], info: 'Альбом «Future Nostalgia», 2020' },
+      { media: 'live/audio/nf11.mp4', gain: 0.58, a: 'Harry Styles — As It Was', w: ['Harry Styles — Late Night Talking', 'Glass Animals — Heat Waves', 'The Kid LAROI & Justin Bieber — Stay'], info: 'Альбом «Harry\'s House», 2022' },
+      { media: 'live/audio/nf12.mp4', gain: 0.73, a: 'Miley Cyrus — Flowers', w: ['Miley Cyrus — Wrecking Ball', 'Taylor Swift — Anti-Hero', 'Olivia Rodrigo — Drivers License'], info: 'Альбом «Endless Summer Vacation», 2023' },
+      { media: 'live/audio/nf13.mp4', gain: 0.67, a: 'Sabrina Carpenter — Espresso', w: ['Sabrina Carpenter — Please Please Please', 'Chappell Roan — Good Luck, Babe!', 'Tate McRae — Greedy'], info: 'Альбом «Short n\' Sweet», 2024' },
+      { media: 'live/audio/nf14.mp4', gain: 0.89, a: 'ROSÉ & Bruno Mars — APT.', w: ['Lady Gaga & Bruno Mars — Die With a Smile', 'BLACKPINK — How You Like That', 'PSY — Gangnam Style'], info: '2024' },
+      { media: 'live/audio/nf15.mp4', gain: 0.52, a: 'Alex Warren — Ordinary', w: ['Benson Boone — Beautiful Things', 'Teddy Swims — Lose Control', 'Hozier — Too Sweet'], info: '2025' },
+    ],
+  },
+  {
+    id: 'hits10r', kind: 'audio', title: 'Наши хиты 2010–2025',
+    rule: 'Звучит фрагмент песни — выбери исполнителя и название.',
+    prompt: 'Что это за песня?',
+    questions: [
+      { media: 'live/audio/nr01.mp4', gain: 0.63, a: 'Иван Дорн — Стыцамен', w: ['Иван Дорн — Северное сияние', 'Pianoбой — Родимки', 'Макс Барских — Туманы'], info: 'Альбом «Co\'n\'Dorn», 2011' },
+      { media: 'live/audio/nr02.mp4', gain: 3.2, a: 'Земфира — Жить в твоей голове', w: ['Земфира — Хочешь?', 'Ночные снайперы — Катастрофически', 'Сплин — Выхода нет'], info: 'Альбом «Жить в твоей голове», 2013' },
+      { media: 'live/audio/nr03.mp4', gain: 0.71, a: 'Время и Стекло — Имя 505', w: ['Время и Стекло — Песня 404', 'MONATIK — Вечность', 'Потап и Настя — Чумачечая весна'], info: '2015' },
+      { media: 'live/audio/nr04.mp4', gain: 0.78, a: 'Макс Корж — Горы по колено', w: ['Макс Корж — Малый повзрослел', 'Тима Белорусских — Незабудка', 'Скриптонит — Положение'], info: 'Альбом «Малый повзрослел, ч. 2», 2017' },
+      { media: 'live/audio/nr05.mp4', gain: 0.75, a: 'IOWA — Улыбайся', w: ['IOWA — Маршрутка', 'Ёлка — Прованс', 'Нюша — Выбирать чудо'], info: '2013' },
+      { media: 'live/audio/nr06.mp4', gain: 0.71, a: 'MONATIK — Кружит', w: ['MONATIK — Вечность', 'Время и Стекло — Песня 404', 'Макс Барских — Туманы'], info: 'Альбом «Звучит», 2016' },
+      { media: 'live/audio/nr07.mp4', gain: 0.86, a: 'Jah Khalib — Медина', w: ['Jah Khalib — Лейла', 'Скриптонит — Положение', 'Miyagi & Andy Panda — Kosandra'], info: 'Альбом «E.G.O.», 2018' },
+      { media: 'live/audio/nr08.mp4', gain: 0.93, a: 'Монеточка — Каждый раз', w: ['Монеточка — Последняя дискотека', 'Гречка — Люби меня, люби', 'Земфира — Хочешь?'], info: 'Альбом «Раскраски для взрослых», 2018' },
+      { media: 'live/audio/nr09.mp4', gain: 2.66, a: 'Тима Белорусских — Мокрые кроссы', w: ['Тима Белорусских — Незабудка', 'Макс Корж — Малый повзрослел', 'Cream Soda — Никаких больше вечеринок'], info: '2018' },
+      { media: 'live/audio/nr10.mp4', gain: 0.76, a: 'Cream Soda & Хлеб — Плачу на техно', w: ['Cream Soda — Никаких больше вечеринок', 'Little Big — Skibidi', 'Хлеб — Шашлындос'], info: '2017' },
+      { media: 'live/audio/nr11.mp4', gain: 0.87, a: 'Сироткин — Выше домов', w: ['Сироткин — Позови меня с собой', 'Звонкий — Голос', 'Pianoбой — Родимки'], info: 'EP «Эхопарк», 2018' },
+      { media: 'live/audio/nr12.mp4', gain: 0.58, a: 'Miyagi & Эндшпиль — I Got Love', w: ['Miyagi & Andy Panda — Kosandra', 'Jah Khalib — Лейла', 'Скриптонит — Положение'], info: 'feat. Рем Дигга, 2016' },
+      { media: 'live/audio/nr13.mp4', gain: 0.81, a: 'Zivert — Life', w: ['Zivert — Beverly Hills', 'Artik & Asti — Неделимы', 'Ёлка — Прованс'], info: '2018' },
+      { media: 'live/audio/nr14.mp4', gain: 1.2, a: 'Shortparis — Страшно', w: ['Shortparis — Так закалялась сталь', 'IC3PEAK — Смерти больше нет', 'Буерак — Страх'], info: '2018' },
+      { media: 'live/audio/nr15.mp4', gain: 0.93, a: 'Монеточка — Нимфоманка', w: ['Монеточка — Последняя дискотека', 'Гречка — Люби меня, люби', 'Алёна Швец — Первое свидание'], info: 'Альбом «Раскраски для взрослых», 2018' },
+    ],
+  },
+];
+
 // Games the host can open. The first one is the default.
 export const SETS = [
+  { id: 'hits10', title: 'Хиты 2010–2025 (30 песен)', rounds: HITS10_ROUNDS },
   { id: 'xmas', title: 'Рождество и Новый год (Hitster, 30 песен)', rounds: [XMAS_TIMELINE_ROUND] },
   { id: 'world', title: 'Вокруг света (Hitster, 30 песен)', rounds: [WORLD_TIMELINE_ROUND] },
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
