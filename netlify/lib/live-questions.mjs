@@ -300,8 +300,48 @@ export const WORLD_TIMELINE_ROUND = {
   ],
 };
 
+export const XMAS_TIMELINE_ROUND = {
+  id: 'xmas', kind: 'timeline', title: 'Рождество и Новый год', seconds: 20,
+  rule: 'Новогодние и рождественские хиты: 15 наших и 15 зарубежных. Слушай и ставь песню на свою ленту — раньше, позже или между песнями, которые уже есть. Угадал место — песня остаётся на ленте.',
+  prompt: 'Куда на твоей ленте встанет эта песня?',
+  anchor: { year: 1984, a: 'Wham! — Last Christmas' },
+  questions: [
+      { media: 'live/audio/x01.mp4', gain: 0.64, a: 'Людмила Гурченко — Пять минут', year: 1956 },
+      { media: 'live/audio/x02.mp4', gain: 1.12, a: 'Аида Ведищева — Песенка о медведях', year: 1967 },
+      { media: 'live/audio/x03.mp4', gain: 1.93, a: 'Нина Бродская — Звенит январская вьюга', year: 1973 },
+      { media: 'live/audio/x04.mp4', gain: 3.2, a: 'Сергей Никитин — Я спросил у ясеня', year: 1975 },
+      { media: 'live/audio/x05.mp4', gain: 3.94, a: 'Алла Пугачёва — Мне нравится, что вы больны не мной', year: 1975 },
+      { media: 'live/audio/x06.mp4', gain: 1.24, a: 'ВИА Пламя — Снег кружится', year: 1981 },
+      { media: 'live/audio/x07.mp4', gain: 1.19, a: 'Ольга Рождественская — Песня о снежинке', year: 1982 },
+      { media: 'live/audio/x08.mp4', gain: 0.84, a: 'Аркадий Хоралов — Новогодние игрушки', year: 1988 },
+      { media: 'live/audio/x09.mp4', gain: 1.24, a: 'Андрей Губин — Зима-холода', year: 1998 },
+      { media: 'live/audio/x10.mp4', gain: 1.02, a: 'Мумий Тролль — С Новым годом, крошка!', year: 1998 },
+      { media: 'live/audio/x11.mp4', gain: 0.62, a: 'Дискотека Авария — Новогодняя', year: 1999 },
+      { media: 'live/audio/x12.mp4', gain: 1.26, a: 'Верка Сердючка — Новогодняя', year: 2003 },
+      { media: 'live/audio/x13.mp4', gain: 1.07, a: 'Земфира — Снег начнётся', year: 2007 },
+      { media: 'live/audio/x14.mp4', gain: 0.85, a: 'Антоха МС & Иван Дорн — Новогодняя', year: 2017 },
+      { media: 'live/audio/x15.mp4', gain: 2.24, a: 'Zivert — Кабы не было зимы', year: 2021 },
+      { media: 'live/audio/x16.mp4', gain: 2.45, a: 'Bing Crosby — White Christmas', year: 1942 },
+      { media: 'live/audio/x17.mp4', gain: 1.45, a: 'Bobby Helms — Jingle Bell Rock', year: 1957 },
+      { media: 'live/audio/x18.mp4', gain: 1.88, a: 'Brenda Lee — Rockin\' Around the Christmas Tree', year: 1958 },
+      { media: 'live/audio/x19.mp4', gain: 1.35, a: 'Dean Martin — Let It Snow!', year: 1959 },
+      { media: 'live/audio/x20.mp4', gain: 1.17, a: 'José Feliciano — Feliz Navidad', year: 1970 },
+      { media: 'live/audio/x21.mp4', gain: 0.81, a: 'John Lennon & Yoko Ono — Happy Xmas (War Is Over)', year: 1971 },
+      { media: 'live/audio/x22.mp4', gain: 1.01, a: 'Boney M. — Mary\'s Boy Child', year: 1978 },
+      { media: 'live/audio/x23.mp4', gain: 2.07, a: 'ABBA — Happy New Year', year: 1980 },
+      { media: 'live/audio/x24.mp4', gain: 0.77, a: 'Band Aid — Do They Know It\'s Christmas?', year: 1984 },
+      { media: 'live/audio/x25.mp4', gain: 0.78, a: 'Shakin\' Stevens — Merry Christmas Everyone', year: 1985 },
+      { media: 'live/audio/x26.mp4', gain: 1.45, a: 'Chris Rea — Driving Home for Christmas', year: 1986 },
+      { media: 'live/audio/x27.mp4', gain: 1.02, a: 'Mariah Carey — All I Want for Christmas Is You', year: 1994 },
+      { media: 'live/audio/x28.mp4', gain: 1.24, a: 'Justin Bieber — Mistletoe', year: 2011 },
+      { media: 'live/audio/x29.mp4', gain: 1.04, a: 'Ariana Grande — Santa Tell Me', year: 2014 },
+      { media: 'live/audio/x30.mp4', gain: 0.7, a: 'Sia — Snowman', year: 2017 },
+  ],
+};
+
 // Games the host can open. The first one is the default.
 export const SETS = [
+  { id: 'xmas', title: 'Рождество и Новый год (Hitster, 30 песен)', rounds: [XMAS_TIMELINE_ROUND] },
   { id: 'world', title: 'Вокруг света (Hitster, 30 песен)', rounds: [WORLD_TIMELINE_ROUND] },
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
   { id: 'timeline', title: 'Лента времени (Hitster)', rounds: [TIMELINE_ROUND] },
