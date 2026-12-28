@@ -67,6 +67,7 @@ export function selectDueSubmissions(submissions, now = new Date(), leadDays = 2
     if (isSpamSubmission(sub)) continue;
     const data = sub.data || {};
     if (!data.email) continue;
+    if (/РЕЗЕРВ/i.test(data.game || '')) continue; // reserve list: no reminder
     const game = parseGameField(data.game);
     if (!game) continue;
     if (!isReminderDue(game.dateStr, today, leadDays)) continue;

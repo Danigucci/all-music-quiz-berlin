@@ -14,14 +14,15 @@ async function sendConfirmation(data) {
     return { ok: false, error: 'no_email' };
   }
 
+  const reserve = /РЕЗЕРВ/i.test(game || '');
   const teamLine = no_team ? 'Без команды (подсадка)' : (team || '—');
   const cal = calendarFor(game, teamLine);
 
   const html = `
     <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-      <h2 style="color:#09070f;">Регистрация подтверждена ✅</h2>
+      <h2 style="color:#09070f;">${reserve ? 'Вы в резерве ⏳' : 'Регистрация подтверждена ✅'}</h2>
       <p>Привет, ${escapeHtml(captain || '')}!</p>
-      <p>Мы получили вашу заявку на <strong>Kaifzeit Quiz</strong>.</p>
+      <p>Мы получили вашу заявку на <strong>Kaifzeit Quiz</strong>.</p>${reserve ? '<p>Сейчас все столы заняты, поэтому вы записаны в резерв. Если место освободится, мы напишем вам в Telegram.</p>' : ''}
       <table style="width:100%; border-collapse:collapse; margin:16px 0;">
         <tr><td style="padding:6px 0; color:#666;">Игра</td><td style="padding:6px 0;"><strong>${escapeHtml(game || '')}</strong></td></tr>
         <tr><td style="padding:6px 0; color:#666;">Команда</td><td style="padding:6px 0;">${escapeHtml(teamLine)}</td></tr>
@@ -46,7 +47,7 @@ async function sendConfirmation(data) {
     body: JSON.stringify({
       from: 'Kaifzeit Quiz <noreply@kaifzeit.com>',
       to: [email],
-      subject: 'Регистрация подтверждена — Kaifzeit Quiz',
+      subject: reserve ? 'Вы в резерве — Kaifzeit Quiz' : 'Регистрация подтверждена — Kaifzeit Quiz',
       html,
       ...(cal ? { attachments: [{ filename: 'kaifzeit-music.ics', content: Buffer.from(cal.ics).toString('base64') }] } : {}),
     }),
