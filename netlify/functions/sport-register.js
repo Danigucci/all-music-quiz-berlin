@@ -8,6 +8,7 @@ const GAMES = {
   "07.10.26": { title: "Осенняя серия игр", time: "19:00", place: PLACE, price: "12 €", closeAt: "2026-10-07T18:00:00+02:00" },
   "18.11.26": { title: "День рождения квиза: нам ровно год!", time: "19:00", place: PLACE, price: "15 €", closeAt: "2026-11-18T19:00:00+01:00" },
   "15.12.26": { title: "Новогодняя игра про футбол и спорт", time: "19:00", place: PLACE, price: "15 €", closeAt: "2026-12-15T19:00:00+01:00" },
+  "13.01.27": { title: "Первая игра 2027 года", time: "19:00", place: PLACE, price: "15 €", closeAt: "2027-01-13T19:00:00+01:00" },
 };
 
 export default async (req, context) => {
@@ -19,7 +20,7 @@ export default async (req, context) => {
     const data = await req.json();
     const { name, phone, email, team, message, gameDate } = data;
     // Unknown date (old page in a browser tab): fall back to the next game that is still open
-    const nextOpen = Object.keys(GAMES).find((d) => !GAMES[d].closeAt || Date.now() < new Date(GAMES[d].closeAt).getTime()) || "15.12.26";
+    const nextOpen = Object.keys(GAMES).find((d) => !GAMES[d].closeAt || Date.now() < new Date(GAMES[d].closeAt).getTime()) || "13.01.27";
     const date = GAMES[gameDate] ? gameDate : nextOpen;
     const game = GAMES[date];
 
