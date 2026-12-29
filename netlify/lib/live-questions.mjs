@@ -343,7 +343,7 @@ export const XMAS_TIMELINE_ROUND = {
 
 // Music bingo with the same 30 songs: every player has a 5×5 card, the songs play in a new order every game
 export const BINGO_ROUND = {
-  id: 'bingo', kind: 'bingo', title: 'Музыкальное лото', seconds: 30,
+  id: 'bingo', kind: 'bingo', title: 'Музыкальное лото', seconds: 20,
   rule: 'У каждого на телефоне своя карточка 5×5 с исполнителями. Узнал, кто поёт, — отметь его, пока песня играет: после песни на экране покажут исполнителя, и отметки после этого не засчитываются. Закрыл всю карточку — жми «Лото!»: кто первый, тот и выиграл, игра на этом заканчивается. 2 и 3 место — у кого больше верных отметок, при равенстве — кто отметил быстрее. Неверная отметка (наугад или после ответа) отнимает одну верную, а «Лото!» с ней не засчитается, и следующие 3 песни заявить нельзя.',
   prompt: 'Кто поёт? Есть он на твоей карточке?',
   questions: XMAS_TIMELINE_ROUND.questions,
@@ -376,6 +376,7 @@ export const CRINGE_BINGO_ROUND = {
     { media: 'live/audio/k33.mp4', gain: 0.93, a: 'Toly Summer — За горами, за лесами' },
     { media: 'live/audio/k40.mp4', gain: 0.8, a: 'Марина Бриз — Хочу на ручки' },
     { media: 'live/audio/k41.mp4', gain: 1.08, a: 'Гарик Кричевский — Кияночка' },
+    { media: 'live/audio/k42.mp4', gain: 0.75, a: 'Ольга Бузова — Водица' },
     { media: 'live/audio/k22.mp4', gain: 0.67, a: 'Alex C. feat. Yass — Du hast den schönsten Arsch der Welt' },
     { media: 'live/audio/k34.mp4', gain: 1.23, a: 'Kvinka feat. Saasha — Переписка' },
     { media: 'live/audio/k35.mp4', gain: 0.77, a: 'Круэлла — Тампоны' },
@@ -440,7 +441,7 @@ export const SETS = [
   { id: 'hits10', title: 'Хиты 2010–2025 (30 песен)', rounds: HITS10_ROUNDS },
   { id: 'xmas', title: 'Рождество и Новый год (Hitster, 30 песен)', rounds: [XMAS_TIMELINE_ROUND] },
   { id: 'bingo', title: 'Музыкальное лото (30 новогодних песен)', rounds: [BINGO_ROUND] },
-  { id: 'cringe', title: 'Кринж-лото (31 песня)', rounds: [CRINGE_BINGO_ROUND] },
+  { id: 'cringe', title: 'Кринж-лото (32 песни)', rounds: [CRINGE_BINGO_ROUND] },
   { id: 'world', title: 'Вокруг света (Hitster, 30 песен)', rounds: [WORLD_TIMELINE_ROUND] },
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
   { id: 'timeline', title: 'Лента времени (Hitster)', rounds: [TIMELINE_ROUND] },
