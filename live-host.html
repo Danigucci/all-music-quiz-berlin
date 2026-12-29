@@ -270,6 +270,14 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
 .pz-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
 .pz-msg { color: var(--muted); font-size: 15px; }
 .pz-note { color: var(--muted); font-size: 14px; margin: 0; }
+/* Music bingo on the big screen */
+.bwins { display: grid; gap: calc(var(--u)*1); margin-top: calc(var(--u)*1.2); }
+.bwin { display: grid; grid-template-columns: calc(var(--u)*16) 1fr; align-items: center; gap: calc(var(--u)*1.2); padding: calc(var(--u)*1) calc(var(--u)*1.6); border-radius: calc(var(--u)*1.4); background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: calc(var(--u)*2.2); }
+.bwin span { font: 800 calc(var(--u)*1.4)/1.1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.bwin.got { border-color: var(--yellow); background: rgba(255,216,62,.1); }
+.bwin.got span { color: var(--yellow); }
+.bwin b small { font-weight: 600; color: var(--muted); }
+.bhint { color: var(--muted); font-size: calc(var(--u)*1.8); margin-top: calc(var(--u)*1.2); }
 </style>
 <link rel="icon" type="image/png" href="brand/music-favicon.png">
 <link rel="apple-touch-icon" href="brand/music-apple-touch-icon.png">
@@ -489,7 +497,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
   const rows = (board, limit) => h('div', { class: 'board' }, board.slice(0, limit).map((r, i) => h('div', { class: 'row' },
     h('span', { class: 'pl' }, i + 1),
     h('span', { class: 'nm' }, r.name, ' ', h('small', {}, `· ${r.team}`)),
-    h('span', { class: 'sc' }, r.correct),
+    h('span', { class: 'sc' }, r.bonus === 3 ? 'ЛОТО' : r.bonus ? 'ЛИНИЯ' : r.correct),
     h('span', { class: 'tm' }, fmtTime(r.time))
   )));
 
@@ -500,6 +508,8 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     if (st.phase === 'question') return 'Показать ответ';
     if (st.phase === 'reveal') {
       const q = st.question, r = st.round;
+      if (st.bingo && st.bingo.full) return 'Итоги игры';
+      if (st.bingo) return q.num < q.of ? 'Следующая песня' : 'Итоги игры';
       if (q.num < q.of) return 'Следующий вопрос';
       if (r.index + 1 < r.count) return `Раунд ${r.index + 2}`;
       return 'Итоги игры';
@@ -610,6 +620,24 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     );
   }
 
+  // Who has won the lines and the full card so far
+  let bingoSeen = null;
+  function bingoPanel(st) {
+    const B = st.bingo || {};
+    const row = (label, w, num) => h('div', { class: 'bwin' + (w ? ' got' : '') }, h('span', {}, label),
+      w ? h('b', {}, w.name, ' ', h('small', {}, `· ${w.team} · на ${w.num}-й песне`)) : h('b', { style: 'color:var(--muted);font-weight:600' }, 'ещё никто'));
+    return h('div', { class: 'bwins', id: 'bwins' }, row('1-я линия', B.line), row('2-я линия', B.line2), row('Вся карточка', B.full));
+  }
+  function updateBingo(st) {
+    const el = document.getElementById('bwins');
+    if (el) el.replaceWith(bingoPanel(st));
+    const B = st.bingo || {};
+    const sig = [B.line, B.line2, B.full].map((w) => (w ? w.name + w.team : '')).join('|');
+    // Confetti on the big screen when someone wins a line or the card
+    if (bingoSeen !== null && sig !== bingoSeen) fireConfetti(B.full && !(bingoSeen.split('|')[2]) ? 1 : 2);
+    bingoSeen = sig;
+  }
+
   function renderQuestion(st) {
     const q = st.question;
     if (qStep !== st.step) {
@@ -617,7 +645,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
       // Count from the server's start, but never trust a clock far off from ours
       const skew = Date.now() - st.now;
       qStart = performance.now() - Math.min(Math.max(Date.now() - skew - q.startedAt, 0), q.ms || QUESTION_MS);
-      if (q.kind === 'audio' || q.kind === 'timeline') playClip(q.media, q.gain);
+      if (q.kind === 'audio' || q.kind === 'timeline' || q.kind === 'bingo') playClip(q.media, q.gain);
     }
     const C = 2 * Math.PI * 90;
     const ns = 'http://www.w3.org/2000/svg';
@@ -634,10 +662,10 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     show(h('div', { class: 'q' },
       h('div', { class: 'q-left ' + (q.kind === 'photo' ? 'photo-q' : 'audio') }, media, timer),
       h('div', { class: 'q-right' },
-        h('span', { class: 'eyebrow' }, `${st.round.title} · ${q.num}/${q.of}`),
+        h('span', { class: 'eyebrow' }, q.kind === 'bingo' ? `${st.round.title} · песня ${q.num} из ${q.of}` : `${st.round.title} · ${q.num}/${q.of}`),
         h('h2', {}, q.prompt),
-        q.kind === 'timeline' ? tlBoard() : optTiles(st, false),
-        h('p', { class: 'answered', id: 'answered' })
+        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('p', { class: 'bhint' }, 'Нашёл песню на карточке — отметь. Собрал линию — жми «Лото!» на телефоне.')] : optTiles(st, false),
+        q.kind === 'bingo' ? null : h('p', { class: 'answered', id: 'answered' })
       )
     ));
     primary = null;
@@ -663,12 +691,31 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
   function updateQuestion(st) {
     const el = document.getElementById('answered');
     if (el) el.replaceChildren('Ответили ', h('b', {}, `${st.answered} из ${st.players.length}`));
+    if (st.bingo) updateBingo(st);
   }
 
   function renderReveal(st) {
     stopRaf();
     // The song keeps playing on the answer screen until the host moves on
     const R = st.reveal;
+    if (R.bingo) {
+      // The title stays secret: otherwise everyone could just mark it without hearing the song
+      show(h('div', { class: 'rv' },
+        h('div', { class: 'rv-left' },
+          h('span', { class: 'eyebrow' }, `${st.round.title} · песня ${st.question.num} из ${st.question.of}`),
+          h('h2', {}, st.bingo && st.bingo.full ? 'Карточка закрыта — у нас победитель!' : 'Песня ещё играет — успевай отметить'),
+          bingoPanel(st)
+        ),
+        h('div', { class: 'rv-right' },
+          h('span', { class: 'eyebrow' }, 'Осталось песен'),
+          h('div', { style: 'font:800 calc(var(--u)*9)/1 var(--display)' }, h('span', { class: 'grad-text' }, st.question.of - st.question.num)),
+          h('div', { style: 'margin-top:calc(var(--u)*1.4)' }, primaryBtn(st))
+        )
+      ));
+      updateBingo(st);
+      preload(st.upcoming);
+      return;
+    }
     show(h('div', { class: 'rv' },
       R.timeline ? h('div', { class: 'rv-left' },
         h('span', { class: 'eyebrow' }, `${st.round.title} · ${st.question.num}/${st.question.of}`),
@@ -825,7 +872,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
               prize && prize.logo ? h('img', { class: 'logo', src: prize.logo, alt: '' }) : null,
               h('span', { class: 'nm' }, r.name),
               h('span', { class: 'tm' }, r.team),
-              h('span', { class: 'sc' }, `${r.correct} из ${st.total} · ${fmtTime(r.time)}`),
+              h('span', { class: 'sc' }, r.bonus === 3 ? 'Вся карточка' : r.bonus === 2 ? '1-я линия' : r.bonus === 1 ? '2-я линия' : `${r.correct} из ${st.total} · ${fmtTime(r.time)}`),
               prize ? h('span', { class: 'prz' }, prize.text) : null)
           : h('div', { class: 'who' }, h('span', { class: 'qmark' }, '?'), h('span', { class: 'wait' }, `Кто на ${place} месте?`)),
         h('div', { class: 'blk' }, place)
@@ -900,6 +947,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
     if (key === shown) {
       if (st.phase === 'lobby') updateLobby(st);
       if (st.phase === 'question') updateQuestion(st);
+      if (st.phase === 'reveal' && st.bingo) updateBingo(st);
       return;
     }
     shown = key;

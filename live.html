@@ -184,6 +184,23 @@ p { margin: 0; }
 .offline[hidden] { display: none; }
 .link { color: var(--muted); font-size: 13px; text-align: center; }
 .link button { background: none; border: 0; color: inherit; text-decoration: underline; font: inherit; cursor: pointer; padding: 4px; }
+/* Music bingo card */
+.bingo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.bcell { aspect-ratio: 1; min-width: 0; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; cursor: pointer; overflow: hidden; font-family: var(--body); }
+.bcell b { font: 800 10.5px/1.12 var(--body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
+.bcell small { font: 600 8.5px/1.1 var(--body); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.bcell.on { background: var(--pink); border-color: var(--pink); color: var(--navy-ink); }
+.bcell.on small { color: rgba(11, 9, 41, .7); }
+.bcell.free { background: var(--grad); border: 0; color: var(--navy-ink); cursor: default; }
+.bcell.free b { font-size: 18px; }
+.bcell.free small { color: var(--navy-ink); opacity: .75; }
+.bingo-btn { font-size: 22px; letter-spacing: .04em; }
+.bwin { display: grid; gap: 6px; }
+.bwin p { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--card); font-size: 14px; }
+.bwin p b { color: var(--yellow); }
+.bmsg { min-height: 1.4em; text-align: center; font-weight: 700; margin: 0; }
+.bmsg.bad { color: var(--pink); }
+.bmsg.good { color: var(--yellow); }
 @media (prefers-reduced-motion: reduce) { .screen, .pulse { animation: none; } }
 </style>
 <link rel="icon" type="image/png" href="brand/music-favicon.png">
@@ -440,6 +457,79 @@ p { margin: 0; }
     );
   }
 
+  // ---------- music bingo ----------
+  // Marks live on the phone and are sent as a whole list; the server checks them only on «Лото!»
+  let bm = { session: null, marks: new Set() }, bSending = false, bDirty = false, bEls = null, bSeen = '', bMsg = { text: '', cls: '' }, bMsgKey = '';
+  async function sendMarks() {
+    if (bSending) { bDirty = true; return; }
+    bSending = true;
+    try { do { bDirty = false; await post('mark', { pid, marks: [...bm.marks] }); } while (bDirty); }
+    catch (e) {} finally { bSending = false; }
+  }
+  const winLine = (label, w) => w ? h('p', {}, h('b', {}, label), ` ${w.name} · ${w.team}`) : null;
+  function updateBingo(st) {
+    if (!bEls) return;
+    const B = st.bingo;
+    bEls.win.replaceChildren(...[winLine('Вся карточка:', B.full), winLine('1-я линия:', B.line), winLine('2-я линия:', B.line2)].filter(Boolean));
+    const done = B.mine.full || !!B.full;
+    bEls.btn.disabled = done || B.cooldown > 0;
+    bEls.btn.textContent = B.mine.full ? 'Карточка закрыта — победа!' : B.full ? 'Игра окончена' : B.cooldown > 0 ? `«Лото!» через ${B.cooldown} ${plural(B.cooldown, 'песню', 'песни', 'песен')}` : 'Лото!';
+    // A new winner: confetti for me, a note for everyone
+    const sig = [B.line, B.line2, B.full].map((w) => w ? w.name + w.team : '').join('|');
+    if (sig !== bSeen) {
+      if (bSeen && (B.mine.full || B.mine.line) && typeof confetti === 'function') confetti({ particleCount: 140, spread: 90, startVelocity: 40, origin: { y: 0.4 }, colors: ['#ffb3d9', '#ff4fa3', '#22d6e8', '#ffffff'] });
+      bSeen = sig;
+    }
+    bEls.msg.className = 'bmsg ' + bMsg.cls;
+    bEls.msg.textContent = bMsg.text;
+  }
+  function renderBingo(st) {
+    stopTick();
+    const B = st.bingo, Q = st.question;
+    if (bm.session !== st.session) { bm = { session: st.session, marks: new Set(B.marks) }; bSeen = ''; }
+    // A message about a claim stays until the next song starts
+    if (bMsgKey !== Q.key && st.phase === 'question') { bMsg = { text: '', cls: '' }; bMsgKey = Q.key; }
+    const cells = B.card.map((c, i) => {
+      if (!c) return h('div', { class: 'bcell free' }, h('b', {}, '★'), h('small', {}, 'KAIFZEIT'));
+      const el = h('button', { class: 'bcell' + (bm.marks.has(i) ? ' on' : ''), type: 'button', 'aria-pressed': String(bm.marks.has(i)),
+        onclick: () => {
+          if (bm.marks.has(i)) bm.marks.delete(i); else bm.marks.add(i);
+          el.classList.toggle('on', bm.marks.has(i)); el.setAttribute('aria-pressed', String(bm.marks.has(i)));
+          sendMarks();
+        } }, h('b', {}, c.t), c.a ? h('small', {}, c.a) : null);
+      return el;
+    });
+    const btn = h('button', { class: 'btn bingo-btn', type: 'button', onclick: async () => {
+      btn.disabled = true;
+      try {
+        while (bSending) await new Promise((r) => setTimeout(r, 100));
+        const r = await post('claim', { pid });
+        bMsg = r.ok
+          ? { text: r.data.won === 'full' ? 'ЛОТО! Вся карточка — ты выиграл игру!' : 'Линия засчитана — у тебя приз!', cls: 'good' }
+          : { text: ({
+              no_line: 'Пока нет полной линии — ряда, столбца или диагонали.',
+              false_marks: 'На карточке отмечены песни, которые ещё не звучали. «Лото!» не засчитано, следующие 3 песни заявить нельзя.',
+              cooldown: 'Пока нельзя — штраф за неверные отметки.',
+              line_taken: 'Обе линии уже собрали — теперь собирай всю карточку!',
+              already_line: 'Линия у тебя уже есть — собирай всю карточку!',
+              full_taken: 'Карточку уже закрыли — игра окончена.',
+              closed: 'Сейчас заявить нельзя.',
+            })[r.data.error] || 'Не получилось — попробуй ещё раз.', cls: 'bad' };
+        if (r.ok && typeof confetti === 'function') confetti({ particleCount: 160, spread: 100, startVelocity: 45, origin: { y: 0.45 }, colors: ['#ffb3d9', '#ff4fa3', '#22d6e8', '#ffffff'] });
+      } catch (e) { bMsg = { text: 'Нет связи — попробуй ещё раз.', cls: 'bad' }; }
+      shown = ''; poll(true);
+    } }, 'Лото!');
+    const msg = h('p', { class: 'bmsg', role: 'status' });
+    const win = h('div', { class: 'bwin' });
+    bEls = { btn, msg, win };
+    show(
+      h('div', { class: 'hud' }, h('span', { class: 'eyebrow' }, `Лото · песня ${Q.num} из ${Q.of}`), h('span', { class: 'muted', style: 'font-size:13px;white-space:nowrap' }, 'Слушай музыку в зале')),
+      h('div', { class: 'bingo' }, cells),
+      btn, msg, win
+    );
+    updateBingo(st);
+  }
+
   let celebrated = false;
   function renderFinal(st) {
     stopTick();
@@ -454,7 +544,9 @@ p { margin: 0; }
       m ? [
         h('p', { class: 'muted' }, 'Твоё место'),
         h('div', { class: 'bigplace grad-text', style: 'background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent' }, m.place),
-        h('p', {}, `из ${st.players} · ${m.correct} из ${st.total} верных · ${fmtTime(m.time)}`),
+        st.kind === 'bingo'
+          ? h('p', {}, `из ${st.players} · ${m.bonus === 3 ? 'вся карточка! · ' : m.bonus ? 'линия · ' : ''}${m.correct} ${plural(m.correct, 'песня найдена', 'песни найдено', 'песен найдено')}`)
+          : h('p', {}, `из ${st.players} · ${m.correct} из ${st.total} верных · ${fmtTime(m.time)}`),
         prize ? h('div', { class: 'my-prize' },
           prize.logo ? h('img', { src: prize.logo, alt: '' }) : null,
           h('div', {}, h('b', {}, 'Твой приз'), h('p', {}, prize.text), h('small', {}, 'Подойди к ведущему, чтобы его забрать.'))) : null
@@ -475,16 +567,18 @@ p { margin: 0; }
     else if (!joined) key = 'join:' + st.session;
     else if (st.phase === 'lobby') key = 'lobby';
     else if (st.phase === 'intro') key = 'intro:' + st.round.index;
+    else if (st.bingo && (st.phase === 'question' || st.phase === 'reveal')) key = 'b:' + st.phase + ':' + st.question.key;
     else if (st.phase === 'question') key = 'q:' + st.question.key;
     else if (st.phase === 'reveal') key = 'r:' + st.question.key + ':' + (st.me ? st.me.correct : '-');
     else key = 'final:' + (st.me ? (st.me.pending ? 'wait' : st.me.place) : '-');
-    if (key === shown) return;
+    if (key === shown) { if (st.bingo) updateBingo(st); return; }
     shown = key;
     renderWho();
     if (st.phase === 'off') { stopTick(); closedScreen(); }
     else if (!joined) { stopTick(); renderJoin(); }
     else if (st.phase === 'lobby') { stopTick(); waitScreen('Ты в игре!', 'Найди своё имя на экране. Как только ведущий нажмёт «Старт», здесь появится первый вопрос.', prizeList(st.prizes)); }
     else if (st.phase === 'intro') { stopTick(); waitScreen(`Раунд ${st.round.index + 1}: ${st.round.title}`, st.round.rule); }
+    else if (st.bingo && (st.phase === 'question' || st.phase === 'reveal')) renderBingo(st);
     else if (st.phase === 'question') renderQuestion(st);
     else if (st.phase === 'reveal') renderReveal(st);
     else renderFinal(st);

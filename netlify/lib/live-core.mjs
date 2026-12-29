@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt } from 'node:crypto';
 
 // Room code shown on the host screen: only people in the room can join a game
 const newCode = () => String(randomInt(1000, 10000));
@@ -25,7 +25,31 @@ const shuffle = (arr, random) => {
 const rank = (scores) =>
   Object.entries(scores)
     .map(([pid, s]) => ({ pid, ...s }))
-    .sort((a, b) => b.correct - a.correct || a.time - b.time || a.joinedAt - b.joinedAt);
+    .sort((a, b) => (b.bonus || 0) - (a.bonus || 0) || b.correct - a.correct || a.time - b.time || a.joinedAt - b.joinedAt);
+
+// ---------- music bingo (лото) ----------
+// Every player gets their own 5×5 card of songs with a free centre and marks songs as they hear them.
+// First full row, column or diagonal wins the line prize, first full card wins the game.
+const FREE = 12;
+const LINES = [
+  ...[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => r * 5 + c)),
+  ...[0, 1, 2, 3, 4].map((c) => [0, 1, 2, 3, 4].map((r) => r * 5 + c)),
+  [0, 6, 12, 18, 24], [4, 8, 12, 16, 20],
+];
+const isBingo = (round) => round && round.kind === 'bingo';
+// The same card for the same player all game long, without storing it
+const cardOf = (session, pid, round) => {
+  let seed = createHash('sha256').update(`${session}:${pid}`).digest();
+  let i = 0;
+  const rnd = () => {
+    if (i + 4 > seed.length) { seed = createHash('sha256').update(seed).digest(); i = 0; }
+    const v = seed.readUInt32BE(i) / 2 ** 32; i += 4; return v;
+  };
+  const qs = shuffle(round.questions.map((_, k) => k), rnd).slice(0, 24);
+  qs.splice(FREE, 0, null);
+  return qs;
+};
+const splitSong = (a) => { const [artist, ...t] = String(a).split(' — '); return t.length ? { t: t.join(' — '), a: artist } : { t: artist, a: '' }; };
 
 export function createLive(store, { now = Date.now, random = Math.random, sets = SETS, rounds, prizes = PRIZES } = {}) {
   if (rounds) sets = [{ id: 'main', title: 'Игра', rounds }];
@@ -86,7 +110,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const slot = state.plan[state.round][state.q];
     const src = round.questions[slot.qi];
     const key = `${state.round}-${state.q}`;
-    if (isTimeline(round)) return { round, src, opts: [], correct: null, key };
+    if (isTimeline(round) || isBingo(round)) return { round, src, opts: [], correct: null, key };
     const all = [src.a, ...src.w];
     const opts = slot.order.map((i) => all[i]);
     return { round, src, opts, correct: slot.order.indexOf(0), key };
@@ -108,6 +132,100 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const hi = gap < line.length ? line[gap].y : Infinity;
     return year >= lo && year <= hi;
   };
+
+  // Songs already played in the bingo round (the current one counts as soon as it starts)
+  const playedOf = (state) => new Set(state.phase === 'intro' ? [] : state.plan[state.round].slice(0, state.q + 1).map((x) => x.qi));
+  const readMarks = async (session, pid) => new Set(((await store.get(`s/${session}/bm/${pid}`, { type: 'json' })) || {}).marks || []);
+  const getWinners = async (session) => {
+    const [line, line2, full] = await Promise.all(['line', 'line2', 'full'].map((k) => store.get(`s/${session}/bw/${k}`, { type: 'json' })));
+    return { line: line || null, line2: line2 || null, full: full || null };
+  };
+  const pub = (w) => (w ? { name: w.name, team: w.team, num: w.num } : null);
+  const hitsOf = (card, marks, played) => card.map((qi, c) => qi === null || (marks.has(c) && played.has(qi)));
+
+  async function bingoScores(state, scores, players) {
+    const round = R(state)[state.round];
+    const played = playedOf(state);
+    const w = await getWinners(state.session);
+    const marks = await listJson(`s/${state.session}/bm/`);
+    for (const [pid, p] of Object.entries(players)) {
+      const s = scores[pid] || { correct: 0, time: 0, joinedAt: p.joinedAt };
+      const m = new Set((marks[pid] && marks[pid].marks) || []);
+      s.name = p.name; s.team = p.team;
+      s.correct = hitsOf(cardOf(state.session, pid, round), m, played).filter(Boolean).length - 1;
+      // Podium: 1st — full card, 2nd — first line, 3rd — second line; then by songs found
+      s.bonus = w.full && w.full.pid === pid ? 3 : w.line && w.line.pid === pid ? 2 : w.line2 && w.line2.pid === pid ? 1 : 0;
+      scores[pid] = s;
+    }
+    return scores;
+  }
+
+  async function bingoView(state, pid, round) {
+    const card = cardOf(state.session, pid, round);
+    const [marks, w, pen] = await Promise.all([readMarks(state.session, pid), getWinners(state.session), store.get(`s/${state.session}/bp/${pid}`, { type: 'json' })]);
+    const num = state.q + 1;
+    return {
+      card: card.map((qi) => (qi === null ? null : splitSong(round.questions[qi].a))),
+      marks: [...marks],
+      line: pub(w.line), line2: pub(w.line2), full: pub(w.full),
+      mine: { line: !!((w.line && w.line.pid === pid) || (w.line2 && w.line2.pid === pid)), full: !!(w.full && w.full.pid === pid) },
+      cooldown: pen && num < pen.until ? pen.until - num : 0,
+    };
+  }
+
+  async function mark({ pid, marks }) {
+    const state = await readState();
+    if (state.phase !== 'question' && state.phase !== 'reveal') return { status: 409, body: { error: 'closed' } };
+    if (!isBingo(R(state)[state.round])) return { status: 409, body: { error: 'closed' } };
+    if (!PID_RE.test(String(pid || ''))) return { status: 400, body: { error: 'invalid_player' } };
+    if (!(await store.get(`s/${state.session}/p/${pid}`, { type: 'json' }))) return { status: 403, body: { error: 'not_joined' } };
+    const clean = [...new Set((Array.isArray(marks) ? marks : []).map(Number))].filter((c) => Number.isInteger(c) && c >= 0 && c < 25 && c !== FREE);
+    await store.setJSON(`s/${state.session}/bm/${pid}`, { marks: clean });
+    return { status: 200, body: { ok: true } };
+  }
+
+  async function claim({ pid }) {
+    const state = await readState();
+    const round = R(state)[state.round];
+    if ((state.phase !== 'question' && state.phase !== 'reveal') || !isBingo(round)) return { status: 409, body: { error: 'closed' } };
+    if (!PID_RE.test(String(pid || ''))) return { status: 400, body: { error: 'invalid_player' } };
+    const p = await store.get(`s/${state.session}/p/${pid}`, { type: 'json' });
+    if (!p) return { status: 403, body: { error: 'not_joined' } };
+    const num = state.q + 1;
+    const penKey = `s/${state.session}/bp/${pid}`;
+    const pen = await store.get(penKey, { type: 'json' });
+    if (pen && num < pen.until) return { status: 409, body: { error: 'cooldown', left: pen.until - num } };
+    const card = cardOf(state.session, pid, round);
+    const marks = await readMarks(state.session, pid);
+    const played = playedOf(state);
+    // A song marked before it was played: the claim fails and the next 3 songs give no new chance (no hint which mark was wrong)
+    if ([...marks].some((c) => card[c] != null && !played.has(card[c]))) {
+      await store.setJSON(penKey, { until: num + 3 });
+      return { status: 409, body: { error: 'false_marks', left: 3 } };
+    }
+    const hit = hitsOf(card, marks, played);
+    const who = { pid, name: p.name, team: p.team, num, at: now() };
+    const w = await getWinners(state.session);
+    if (hit.every(Boolean)) {
+      if (w.full) return { status: 409, body: { error: 'full_taken' } };
+      const r = await store.setJSON(`s/${state.session}/bw/full`, who, { onlyIfNew: true });
+      if (r?.modified !== false) return { status: 200, body: { won: 'full' } };
+      return { status: 409, body: { error: 'full_taken' } };
+    }
+    if (LINES.some((l) => l.every((c) => hit[c]))) {
+      if ((w.line && w.line.pid === pid) || (w.line2 && w.line2.pid === pid)) return { status: 409, body: { error: 'already_line' } };
+      // Two line prizes: the first and the second player to complete a line
+      for (const k of ['line', 'line2']) {
+        if (w[k]) continue;
+        const r = await store.setJSON(`s/${state.session}/bw/${k}`, who, { onlyIfNew: true });
+        if (r?.modified !== false) return { status: 200, body: { won: k } };
+        const again = await store.get(`s/${state.session}/bw/${k}`, { type: 'json' });
+        if (again && again.pid === pid) return { status: 409, body: { error: 'already_line' } };
+      }
+      return { status: 409, body: { error: 'line_taken' } };
+    }
+    return { status: 409, body: { error: 'no_line' } };
+  }
 
   const roundInfo = (state) => {
     const r = R(state)[state.round];
@@ -134,7 +252,8 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       return {
         ...base,
         total: totalOf(state),
-        me: me < 0 ? null : hidden ? { pending: true } : { place: me + 1, correct: board[me].correct, time: board[me].time, ...(isSpecial ? { special } : {}) },
+        kind: R(state)[state.round]?.kind,
+        me: me < 0 ? null : hidden ? { pending: true } : { place: me + 1, correct: board[me].correct, time: board[me].time, bonus: board[me].bonus || 0, ...(isSpecial ? { special } : {}) },
         players: board.length,
       };
     }
@@ -148,6 +267,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       const mine = ok ? await store.get(`s/${state.session}/a/${key}/${pid}`, { type: 'json' }) : null;
       out.answered = mine ? mine.opt : null;
       if (isTimeline(round)) out.question.line = lineOf(ok ? (await readScores(state.session))[pid] : null, round);
+      if (isBingo(round) && ok) out.bingo = await bingoView(state, pid, round);
       return out;
     }
     // reveal
@@ -156,6 +276,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const place = board.findIndex((r) => r.pid === pid);
     const last = scores[pid]?.last;
     const { src } = current(state);
+    if (isBingo(round)) {
+      out.reveal = { bingo: true };
+      out.me = place < 0 ? null : { place: place + 1, correct: board[place].correct };
+      if (PID_RE.test(pid || '')) out.bingo = await bingoView(state, pid, round);
+      out.players = board.length;
+      return out;
+    }
     out.reveal = isTimeline(round)
       ? { timeline: true, year: src.year, a: src.a, info: src.info }
       : { correct, info: src.info, a: opts[correct] };
@@ -230,7 +357,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       sets: setList,
       players: Object.entries(players).sort(([, a], [, b]) => a.joinedAt - b.joinedAt).map(([id, { name, team }]) => ({ id, name, team })),
       code: state.code || null,
-      board: rank(scores).map(({ name, team, correct, time }) => ({ name, team, correct, time })),
+      board: rank(scores).map(({ name, team, correct, time, bonus }) => ({ name, team, correct, time, bonus: bonus || 0 })),
       total: totalOf(state),
       // Every clip of the set, so the host screen can keep them all in memory before the game
       media: R(state).flatMap((r) => r.questions.map(mediaOf)),
@@ -246,12 +373,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     }
     if (state.phase === 'intro') return out;
     const { round, src, opts, correct, key } = current(state);
+    if (isBingo(round)) { const w = await getWinners(state.session); out.bingo = { line: pub(w.line), line2: pub(w.line2), full: pub(w.full) }; }
     out.question = { key, num: state.q + 1, of: round.questions.length, prompt: round.prompt, opts, media: mediaOf(src), gain: src.gain ?? 1, kind: round.kind, startedAt: state.startedAt, ms: qMs(state) };
     if (state.phase === 'question') {
       const { blobs } = await store.list({ prefix: `s/${state.session}/a/${key}/` });
       out.answered = blobs.length;
     } else {
-      out.reveal = { correct, a: src.a, info: src.info, year: src.year, timeline: isTimeline(round), ...state.stats };
+      out.reveal = isBingo(round) ? { bingo: true } : { correct, a: src.a, info: src.info, year: src.year, timeline: isTimeline(round), ...state.stats };
     }
     out.now = now();
     return out;
@@ -308,6 +436,11 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       listJson(`s/${state.session}/a/${key}/`),
       readScores(state.session),
     ]);
+    if (isBingo(round)) {
+      await store.setJSON(`s/${state.session}/scores`, await bingoScores(state, scores, players));
+      await writeState({ ...state, phase: 'reveal', revealed: state.revealed + 1, stats: { counts: [0, 0, 0, 0], right: 0, answered: 0 } });
+      return hostStatus();
+    }
     const counts = [0, 0, 0, 0];
     let right = 0;
     for (const [pid, p] of Object.entries(players)) {
@@ -351,7 +484,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     } else if (state.phase === 'question') {
       return reveal({ step });
     } else if (state.phase === 'reveal') {
-      const nx = nextSlot(state);
+      let nx = nextSlot(state);
+      if (isBingo(R(state)[state.round])) {
+        // Claims made while the answer screen was on count too; a full card ends the game
+        const scores = await bingoScores(state, await readScores(state.session), await listJson(`s/${state.session}/p/`));
+        await store.setJSON(`s/${state.session}/scores`, scores);
+        if ((await getWinners(state.session)).full) nx = null;
+      }
       if (!nx) {
         // `podium` is the best place announced so far: 4 = none yet, then 3, 2, 1
         const scored = Object.keys(await readScores(state.session)).length;
@@ -388,5 +527,5 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     return hostStatus();
   }
 
-  return { view, join, answer, hostStatus, newGame, pickSet, close, next, reveal, announce, kick, setPrizes, setSpecial, announceSpecial };
+  return { view, join, answer, mark, claim, hostStatus, newGame, pickSet, close, next, reveal, announce, kick, setPrizes, setSpecial, announceSpecial };
 }

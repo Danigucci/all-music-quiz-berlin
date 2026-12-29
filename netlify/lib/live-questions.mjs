@@ -341,6 +341,14 @@ export const XMAS_TIMELINE_ROUND = {
   ],
 };
 
+// Music bingo with the same 30 songs: every player has a 5×5 card, the songs play in a new order every game
+export const BINGO_ROUND = {
+  id: 'bingo', kind: 'bingo', title: 'Музыкальное лото', seconds: 30,
+  rule: 'У каждого на телефоне своя карточка 5×5 с песнями. Узнал песню, которая играет, — отметь её. Собрал ряд, столбец или диагональ — жми «Лото!»: призы за первую и вторую линию. Первый, кто закроет всю карточку, выигрывает игру. Отметил песню, которая ещё не звучала, — «Лото!» не засчитается и следующие 3 песни нельзя будет заявить.',
+  prompt: 'Есть эта песня на твоей карточке?',
+  questions: XMAS_TIMELINE_ROUND.questions,
+};
+
 export const HITS10_ROUNDS = [
   {
     id: 'hits10f', kind: 'audio', title: 'Зарубежные хиты 2010–2025',
@@ -392,6 +400,7 @@ export const HITS10_ROUNDS = [
 export const SETS = [
   { id: 'hits10', title: 'Хиты 2010–2025 (30 песен)', rounds: HITS10_ROUNDS },
   { id: 'xmas', title: 'Рождество и Новый год (Hitster, 30 песен)', rounds: [XMAS_TIMELINE_ROUND] },
+  { id: 'bingo', title: 'Музыкальное лото (30 новогодних песен)', rounds: [BINGO_ROUND] },
   { id: 'world', title: 'Вокруг света (Hitster, 30 песен)', rounds: [WORLD_TIMELINE_ROUND] },
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
   { id: 'timeline', title: 'Лента времени (Hitster)', rounds: [TIMELINE_ROUND] },

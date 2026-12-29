@@ -44,7 +44,7 @@ export default async (req, context) => {
     return json(200, await live.view(url.searchParams.get('pid') || ''));
   }
 
-  if ((route === 'join' || route === 'answer') && req.method === 'POST') {
+  if ((route === 'join' || route === 'answer' || route === 'mark' || route === 'claim') && req.method === 'POST') {
     const data = await readBody(req);
     if (!data) return json(400, { error: 'bad_request' });
     if (route === 'join' && !(await guestAllowed(guard, ip, 'join'))) return json(429, { error: 'too_many_attempts' });
