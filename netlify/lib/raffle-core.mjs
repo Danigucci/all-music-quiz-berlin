@@ -19,7 +19,12 @@ const editDistance = (a, b) => {
   }
   return prev[b.length];
 };
-const sameTeam = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))
+// 'Блэк рок' = 'Black Rock', 'Сукафрукты' = 'Sukafrukty': compare the consonants of the Latin spelling
+const TR = { а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya' };
+const skeleton = (k) => [...k].map((c) => TR[c] ?? c).join('')
+  .replace(/ck|c|q/g, 'k').replace(/w/g, 'v').replace(/x/g, 'ks').replace(/ph/g, 'f').replace(/th/g, 't')
+  .replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+const sameTeam = (a, b) => a === b || (skeleton(a).length >= 4 && skeleton(a) === skeleton(b)) || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))
   || editDistance(a, b) <= (Math.min(a.length, b.length) >= 8 ? 2 : Math.min(a.length, b.length) >= 4 ? 1 : 0);
 // Groups the issued numbers by team: returns number -> group id ('' = no team)
 export function teamGroups(records) {
