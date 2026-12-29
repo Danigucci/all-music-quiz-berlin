@@ -15,6 +15,7 @@ export const SPECIAL_PRIZE = { place: 8, text: 'Две ночи в Праге о
 // Logos the host can pick in the prize editor on live-host.html (files in /live/prizes)
 export const PRIZE_LOGOS = [
   { label: '@fayna_restaurant', logo: 'live/prizes/fayna.png' },
+  { label: '@berlin_little_georgia', logo: 'live/prizes/little-georgia.png' },
   { label: '@artcitypeople_berlin', logo: 'live/prizes/artcitypeople.png' },
   { label: '@kvartira62', logo: 'live/prizes/kvartira62.png' },
   { label: '@shadow.berlin', logo: 'live/prizes/shadow-berlin.png' },
