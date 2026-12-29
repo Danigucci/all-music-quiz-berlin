@@ -95,6 +95,12 @@ main { min-height: 0; display: grid; }
 .btn.ghost { background: transparent; box-shadow: none; border: 1.5px solid var(--line); color: var(--muted); }
 .btn.ghost:hover { color: var(--text); background: var(--card); }
 .sets { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.sets.many { gap: 10px; max-width: calc(var(--u) * 110); }
+.sets.many .btn { font-size: calc(var(--u) * 1.4); padding: .75em 1.4em; }
+.intro { overflow-y: auto; }
+.intro:has(.sets.many) { gap: calc(var(--u) * 1.3); }
+.intro:has(.sets.many) h1 { font-size: calc(var(--u) * 5.5); }
+.intro:has(.sets.many) p { font-size: calc(var(--u) * 1.8); }
 .set-slot { flex: 1; display: flex; justify-content: center; }
 .set-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .set-pick .btn.small.on { color: var(--text); border-color: var(--yellow); background: var(--card); }
@@ -878,7 +884,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
       h('span', { class: 'eyebrow' }, 'Игра закрыта'),
       h('h1', {}, 'IT’S ALL YOU'),
       h('p', {}, 'Сейчас гости видят, что игра закрыта, и не могут в неё войти. Открой игру во время квиза, выведи этот экран на большой телевизор и дай гостям отсканировать QR-код.'),
-      h('div', { class: 'sets' }, btns)
+      h('div', { class: 'sets' + (sets.length > 3 ? ' many' : '') }, btns)
     ));
   }
 
