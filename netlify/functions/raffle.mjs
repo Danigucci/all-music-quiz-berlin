@@ -59,7 +59,7 @@ const noteCode = async (guard, ip, res) => { if (res.body && res.body.error === 
 export default async (req, context) => {
   const guard = guardStore(getStore);
   const ip = ipOf(req, context);
-  const raffle = createRaffle(getStore({ name: 'raffle', consistency: 'strong' }), { sendEmail });
+  const raffle = createRaffle(getStore({ name: 'raffle', consistency: 'strong' }), { sendEmail, teamFirst: true });
   const route = new URL(req.url).pathname.replace(/^\/api\/raffle\/?/, '');
 
   if (route === 'status' && req.method === 'GET') {

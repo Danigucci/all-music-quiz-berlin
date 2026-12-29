@@ -7,7 +7,36 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
-export function createRaffle(store, { random = Math.random, sendEmail = async () => {} } = {}) {
+// Team names are typed by hand, so 'Бублики', 'бублики!' and 'Бублик' must count as one team
+const teamKey = (t) => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, '');
+const editDistance = (a, b) => {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+};
+const sameTeam = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a)))
+  || editDistance(a, b) <= (Math.min(a.length, b.length) >= 8 ? 2 : Math.min(a.length, b.length) >= 4 ? 1 : 0);
+// Groups the issued numbers by team: returns number -> group id ('' = no team)
+export function teamGroups(records) {
+  const groups = [];
+  const out = new Map();
+  for (const r of records) {
+    const k = teamKey(r.team);
+    if (!k) { out.set(r.number, ''); continue; }
+    let g = groups.find((x) => x.keys.some((y) => sameTeam(y, k)));
+    if (!g) { g = { id: 'g' + groups.length, keys: [] }; groups.push(g); }
+    if (!g.keys.includes(k)) g.keys.push(k);
+    out.set(r.number, g.id);
+  }
+  return out;
+}
+
+export function createRaffle(store, { random = Math.random, sendEmail = async () => {}, teamFirst = false } = {}) {
   const normalizePrize = (p) => {
     const src = typeof p === 'string' ? { name: p } : (p || {});
     const name = String(src.name || '').trim().slice(0, 120);
@@ -204,8 +233,17 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
       if (!remainingPrizeIndexes(state).length) return { status: 409, body: { error: 'no_prizes_left' } };
       if (state.pendingPrize == null || !prizes[state.pendingPrize]) return { status: 409, body: { error: 'spin_first' } };
     }
-    const candidates = await undrawnCandidates(state);
+    const issued = await listIssued(state.session);
+    let candidates = issued.filter((r) => !state.drawn.includes(r.number));
     if (!candidates.length) return { status: 409, body: { error: 'nothing_to_draw' } };
+    const total = candidates.length;
+    if (teamFirst) {
+      // First every team gets one winner, only then the draw is fully random
+      const group = teamGroups(issued);
+      const won = new Set(state.drawn.map((n) => group.get(n)).filter(Boolean));
+      const fresh = candidates.filter((r) => group.get(r.number) && !won.has(group.get(r.number)));
+      if (fresh.length) candidates = fresh;
+    }
     const winner = candidates[Math.floor(random() * candidates.length)];
     const prizeIndex = hasPrizes ? state.pendingPrize : null;
     await writeState({
@@ -221,7 +259,7 @@ export function createRaffle(store, { random = Math.random, sendEmail = async ()
         name: winner.name || '',
         team: winner.team,
         email: winner.email,
-        remaining: candidates.length - 1,
+        remaining: total - 1,
         prizeIndex,
         prize: prizeIndex != null ? prizes[prizeIndex] : null,
       },
