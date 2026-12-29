@@ -187,7 +187,7 @@ p { margin: 0; }
 /* Music bingo card */
 .bingo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .bcell { aspect-ratio: 1; min-width: 0; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; cursor: pointer; overflow: hidden; font-family: var(--body); }
-.bcell b { font: 800 10.5px/1.12 var(--body); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
+.bcell b { font: 800 11px/1.15 var(--body); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; hyphens: auto; }
 .bcell small { font: 600 8.5px/1.1 var(--body); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .bcell.on { background: var(--pink); border-color: var(--pink); color: var(--navy-ink); }
 .bcell.on small { color: rgba(11, 9, 41, .7); }
@@ -496,7 +496,7 @@ p { margin: 0; }
           if (bm.marks.has(i)) bm.marks.delete(i); else bm.marks.add(i);
           el.classList.toggle('on', bm.marks.has(i)); el.setAttribute('aria-pressed', String(bm.marks.has(i)));
           sendMarks();
-        } }, h('b', {}, c.t), c.a ? h('small', {}, c.a) : null);
+        } }, h('b', { style: (() => { const w = Math.max(...c.t.split(/\s+/).map((x) => x.length)); return w > 10 ? 'font-size:8.5px' : w > 8 ? 'font-size:9.5px' : null; })() }, c.t), c.a ? h('small', {}, c.a) : null);
       return el;
     });
     const btn = h('button', { class: 'btn bingo-btn', type: 'button', onclick: async () => {
@@ -508,7 +508,7 @@ p { margin: 0; }
           ? { text: r.data.won === 'full' ? 'ЛОТО! Вся карточка — ты выиграл игру!' : 'Линия засчитана — у тебя приз!', cls: 'good' }
           : { text: ({
               no_line: 'Пока нет полной линии — ряда, столбца или диагонали.',
-              false_marks: 'На карточке отмечены песни, которые ещё не звучали. «Лото!» не засчитано, следующие 3 песни заявить нельзя.',
+              false_marks: 'На карточке отмечены исполнители, которые ещё не звучали. «Лото!» не засчитано, следующие 3 песни заявить нельзя.',
               cooldown: 'Пока нельзя — штраф за неверные отметки.',
               line_taken: 'Обе линии уже собрали — теперь собирай всю карточку!',
               already_line: 'Линия у тебя уже есть — собирай всю карточку!',

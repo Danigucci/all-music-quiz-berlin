@@ -165,7 +165,8 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const [marks, w, pen] = await Promise.all([readMarks(state.session, pid), getWinners(state.session), store.get(`s/${state.session}/bp/${pid}`, { type: 'json' })]);
     const num = state.q + 1;
     return {
-      card: card.map((qi) => (qi === null ? null : splitSong(round.questions[qi].a))),
+      // Only the artist is on the card: the player has to know who sings the song
+      card: card.map((qi) => (qi === null ? null : { t: splitSong(round.questions[qi].a).a || splitSong(round.questions[qi].a).t, a: '' })),
       marks: [...marks],
       line: pub(w.line), line2: pub(w.line2), full: pub(w.full),
       mine: { line: !!((w.line && w.line.pid === pid) || (w.line2 && w.line2.pid === pid)), full: !!(w.full && w.full.pid === pid) },

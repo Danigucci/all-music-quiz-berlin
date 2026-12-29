@@ -664,7 +664,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
       h('div', { class: 'q-right' },
         h('span', { class: 'eyebrow' }, q.kind === 'bingo' ? `${st.round.title} · песня ${q.num} из ${q.of}` : `${st.round.title} · ${q.num}/${q.of}`),
         h('h2', {}, q.prompt),
-        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('p', { class: 'bhint' }, 'Нашёл песню на карточке — отметь. Собрал линию — жми «Лото!» на телефоне.')] : optTiles(st, false),
+        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('p', { class: 'bhint' }, 'Узнал, кто поёт, и он есть на карточке — отметь. Собрал линию — жми «Лото!» на телефоне.')] : optTiles(st, false),
         q.kind === 'bingo' ? null : h('p', { class: 'answered', id: 'answered' })
       )
     ));
