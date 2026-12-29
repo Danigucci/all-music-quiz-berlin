@@ -357,7 +357,7 @@ p { margin: 0; }
     // Timeline: a button for every gap of my line — before the first song, between songs, after the last
     const tline = TL ? (Q.line || []) : [];
     const gapText = (i) => i === 0 ? (tline.length ? `Раньше ${tline[0].y}` : 'Сюда')
-      : i === tline.length ? `Позже ${tline[i - 1].y}` : `Между ${tline[i - 1].y} и ${tline[i].y}`;
+      : i === tline.length ? `Позже ${tline[i - 1].y}` : tline[i - 1].y === tline[i].y ? `Тоже ${tline[i].y} год` : `Между ${tline[i - 1].y} и ${tline[i].y}`;
     const btns = TL
       ? tline.concat([null]).map((_, i) => h('button', { class: 'gap', type: 'button', onclick: () => pick(i) }, h('span', { class: 'plus' }, '＋'), h('span', {}, gapText(i))))
       : Q.opts.map((opt, i) => h('button', { class: 'ans', type: 'button', onclick: () => pick(i) },
