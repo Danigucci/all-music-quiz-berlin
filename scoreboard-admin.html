@@ -104,6 +104,16 @@ h1,h2,h3,.display{ font-family:'Baloo 2', system-ui, sans-serif; }
   </section>
 
   <section class="mt-4 bg-white/5 border border-white/10 rounded-2xl p-4">
+    <h2 class="font-bold text-lg">Перенос из проверялки</h2>
+    <p class="text-white/50 text-sm mt-1">В проверке бланков на вкладке «Таблица» нажми «Скопировать для таблицы на сайте» и вставь сюда. Команды найдутся по названию, новые добавятся, очки разложатся по турам. Потом нажми «Сохранить».</p>
+    <textarea id="import-input" rows="3" class="field mt-3 font-mono text-xs" placeholder="KAIFZEIT-SCORES {…}"></textarea>
+    <div class="flex flex-wrap items-center gap-3 mt-2">
+      <button id="btn-import" class="grad-brand text-navy font-bold rounded-full px-5 py-2 text-sm hover:opacity-90 transition">Вставить из проверялки</button>
+      <span id="import-status" class="text-sm text-white/60"></span>
+    </div>
+  </section>
+
+  <section class="mt-4 bg-white/5 border border-white/10 rounded-2xl p-4">
     <h2 class="font-bold text-lg">Баллы за тур</h2>
     <div id="round-pills" class="flex flex-wrap gap-2 mt-3"></div>
     <p id="rounds-count" class="text-white/50 text-xs mt-2"></p>
@@ -346,6 +356,51 @@ $('btn-clear').addEventListener('click', async () => {
   else setStatus('Не удалось очистить.', 'error');
 });
 
+
+/* import from the answer-sheet checker (claude.ai artifact): "KAIFZEIT-SCORES {json}" */
+const normName = (x) => String(x || '').toLowerCase().replace(/ё/g, 'е').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
+function importScores(text) {
+  const i = text.indexOf('KAIFZEIT-SCORES');
+  if (i < 0) throw new Error('Не нашёл данных проверялки. Скопируй ещё раз кнопкой «Скопировать для таблицы на сайте».');
+  const j = text.indexOf('{', i);
+  let data;
+  try { data = JSON.parse(text.slice(j, text.lastIndexOf('}') + 1)); } catch (e) { throw new Error('Текст скопирован не полностью. Скопируй ещё раз.'); }
+  const teams = Array.isArray(data.teams) ? data.teams : [];
+  if (!teams.length) throw new Error('В проверялке пока нет результатов.');
+  const R = Math.max(Scoreboard.roundsOf(state), ...teams.map((t) => (t.scores || []).length));
+  state.rounds = Math.min(Scoreboard.MAX_ROUNDS, R);
+  if (!state.title && data.title) state.title = String(data.title).slice(0, 80);
+  let added = 0, filled = 0;
+  const filledRounds = new Set();
+  for (const t of teams) {
+    const name = String(t.name || '').trim();
+    if (!name) continue;
+    let team = state.teams.find((x) => normName(x.name) === normName(name));
+    if (!team) { team = { id: newId(), name: name.slice(0, 60) }; state.teams.push(team); added++; }
+    (t.scores || []).forEach((v, k) => {
+      if (v === null || v === undefined || v === '' || k + 1 > state.rounds) return;
+      const r = k + 1;
+      if (!state.scores[r]) state.scores[r] = {};
+      state.scores[r][team.id] = cleanScore(String(v));
+      filled++; filledRounds.add(r);
+    });
+  }
+  return { teams: teams.length, added, filled, rounds: [...filledRounds].sort((a, b) => a - b) };
+}
+$('btn-import').addEventListener('click', () => {
+  const st = $('import-status');
+  try {
+    const r = importScores($('import-input').value);
+    markDirty();
+    renderAll();
+    st.className = 'text-sm text-brand-yellow';
+    st.textContent = `Перенесено: ${r.teams} команд${r.added ? ` (новых: ${r.added})` : ''}, туры ${r.rounds.join(', ') || '—'}. Проверь и нажми «Сохранить».`;
+    $('import-input').value = '';
+  } catch (e) {
+    st.className = 'text-sm text-[color:var(--pink)]';
+    st.textContent = e.message;
+  }
+});
 window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 function logout(msg) {
