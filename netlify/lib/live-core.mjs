@@ -60,11 +60,12 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
   // Prizes can be edited by the host on the host screen; fall back to the defaults from the question bank
   const logoOk = new Set(PRIZE_LOGOS.map((l) => l.logo));
   // Each game (question set) has its own prizes; a game nobody set prizes for falls back to the old shared list, then to the defaults
+  // How many places get a prize in this game (bingo: only the winner)
+  const placesOf = (state) => (state && setOf(state).rounds.find((r) => r.places)?.places) || 3;
   const getPrizes = async (state) => {
     const own = state ? await store.get(`prizes/${setOf(state).id}`, { type: 'json' }) : null;
-    if (Array.isArray(own)) return own;
-    const saved = await store.get('prizes', { type: 'json' });
-    return Array.isArray(saved) ? saved : prizes;
+    const saved = Array.isArray(own) ? own : await store.get('prizes', { type: 'json' });
+    return (Array.isArray(saved) ? saved : prizes).slice(0, placesOf(state));
   };
   async function setPrizes(list) {
     const key = `prizes/${setOf(await readState()).id}`;
@@ -252,7 +253,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
         if (cur.session === state.session && (cur.phase === 'question' || cur.phase === 'reveal')) {
           const scores = await bingoScores(cur, await readScores(cur.session), await listJson(`s/${cur.session}/p/`));
           await store.setJSON(`s/${cur.session}/scores`, scores);
-          await writeState({ ...cur, phase: 'final', stats: null, podium: Math.min(3, Object.keys(scores).length) + 1 });
+          await writeState({ ...cur, phase: 'final', stats: null, podium: Math.min(placesOf(cur), Object.keys(scores).length) + 1 });
         }
         return { status: 200, body: { won: 'full' } };
       }
@@ -287,6 +288,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
         ...base,
         total: totalOf(state),
         kind: R(state)[state.round]?.kind,
+        places: placesOf(state),
         me: me < 0 ? null : hidden ? { pending: true } : { place: me + 1, correct: board[me].correct, time: board[me].time, bonus: board[me].bonus || 0, ...(isSpecial ? { special } : {}) },
         players: board.length,
       };
@@ -397,6 +399,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       media: R(state).flatMap((r) => r.questions.map(mediaOf)),
     };
     if (state.phase === 'final') { out.podium = state.podium ?? 1; out.specialShown = !!state.specialShown; }
+    out.places = placesOf(state);
     out.special = await getSpecial(state);
     if (state.phase === 'lobby' || state.phase === 'final') return out;
     out.round = roundInfo(state);
@@ -529,7 +532,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       if (!nx) {
         // `podium` is the best place announced so far: 4 = none yet, then 3, 2, 1
         const scored = Object.keys(await readScores(state.session)).length;
-        await writeState({ ...state, phase: 'final', stats: null, podium: Math.min(3, scored) + 1 });
+        await writeState({ ...state, phase: 'final', stats: null, podium: Math.min(placesOf(state), scored) + 1 });
       }
       else if (nx.round !== state.round) await writeState({ ...state, phase: 'intro', round: nx.round, q: 0, stats: null });
       else await writeState({ ...state, phase: 'question', q: nx.q, startedAt: now(), stats: null, songAt: [...(state.songAt || []), now()] });

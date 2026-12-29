@@ -665,7 +665,7 @@ ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
       h('div', { class: 'q-right' },
         h('span', { class: 'eyebrow' }, q.kind === 'bingo' ? `${st.round.title} · песня ${q.num} из ${q.of}` : `${st.round.title} · ${q.num}/${q.of}`),
         h('h2', {}, q.prompt),
-        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('ul', { class: 'bhint brules' }, h('li', {}, 'Узнал, кто поёт, и он есть на карточке — отметь, пока песня играет.'), h('li', {}, 'Закрыл всю карточку — жми «Лото!»: первый выигрывает, игра заканчивается.'), h('li', {}, '2 и 3 место — больше всех верных отметок, поровну — кто быстрее.'), h('li', {}, 'Отметка наугад или после ответа отнимает одну верную и блокирует «Лото!» на 3 песни.'))] : optTiles(st, false),
+        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('ul', { class: 'bhint brules' }, h('li', {}, 'Узнал, кто поёт, и он есть на карточке — отметь, пока песня играет.'), h('li', {}, 'Закрыл всю карточку — жми «Лото!»: первый выигрывает, игра заканчивается.'), h('li', {}, 'Приз один — за 1 место. Никто не закрыл — побеждает больше всех верных отметок.'), h('li', {}, 'Отметка наугад или после ответа отнимает одну верную и блокирует «Лото!» на 3 песни.'))] : optTiles(st, false),
         q.kind === 'bingo' ? null : h('p', { class: 'answered', id: 'answered' })
       )
     ));
@@ -867,7 +867,7 @@ ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
     if (st.specialShown && finView === 'podium' && spCelebrate) finView = 'special';
     const pod = (i) => {
       const place = i + 1, r = b[i], prize = st.prizes && st.prizes[i];
-      if (!r) return h('div');
+      if (!r || place > (st.places || 3)) return h('div');
       const open = place >= shownFrom;
       return h('div', { class: `pod p${place}` + (open && celebrate === place ? ' fresh' : '') },
         open
@@ -896,7 +896,7 @@ ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
     const table = rows(b, 14);
     table.classList.add('two');
     table.style.gridTemplateRows = `repeat(${perCol}, auto)`;
-    let eyebrow = 'Итоги игры', title = 'Победители', body = h('div', { class: 'podium' }, pod(1), pod(0), pod(2));
+    let eyebrow = 'Итоги игры', title = (st.places || 3) === 1 ? 'Победитель' : 'Победители', body = h('div', { class: 'podium' }, pod(1), pod(0), pod(2));
     if (allOut && finView === 'table') { eyebrow = `Все игроки · ${b.length}`; title = 'Таблица'; body = table; }
     if (allOut && finView === 'special' && sp) {
       eyebrow = st.specialShown ? `Специальный приз · ${sp.place} место` : 'Специальный приз · случайное место';
