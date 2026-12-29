@@ -210,7 +210,16 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     if (hit.every(Boolean)) {
       if (w.full) return { status: 409, body: { error: 'full_taken' } };
       const r = await store.setJSON(`s/${state.session}/bw/full`, who, { onlyIfNew: true });
-      if (r?.modified !== false) return { status: 200, body: { won: 'full' } };
+      if (r?.modified !== false) {
+        // A full card ends the game at once: the music stops and the host screen goes to the podium
+        const cur = await readState();
+        if (cur.session === state.session && (cur.phase === 'question' || cur.phase === 'reveal')) {
+          const scores = await bingoScores(cur, await readScores(cur.session), await listJson(`s/${cur.session}/p/`));
+          await store.setJSON(`s/${cur.session}/scores`, scores);
+          await writeState({ ...cur, phase: 'final', stats: null, podium: Math.min(3, Object.keys(scores).length) + 1 });
+        }
+        return { status: 200, body: { won: 'full' } };
+      }
       return { status: 409, body: { error: 'full_taken' } };
     }
     if (LINES.some((l) => l.every((c) => hit[c]))) {
