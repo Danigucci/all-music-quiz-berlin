@@ -59,12 +59,16 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
   const setList = sets.map(({ id, title }) => ({ id, title }));
   // Prizes can be edited by the host on the host screen; fall back to the defaults from the question bank
   const logoOk = new Set(PRIZE_LOGOS.map((l) => l.logo));
-  const getPrizes = async () => {
+  // Each game (question set) has its own prizes; a game nobody set prizes for falls back to the old shared list, then to the defaults
+  const getPrizes = async (state) => {
+    const own = state ? await store.get(`prizes/${setOf(state).id}`, { type: 'json' }) : null;
+    if (Array.isArray(own)) return own;
     const saved = await store.get('prizes', { type: 'json' });
     return Array.isArray(saved) ? saved : prizes;
   };
   async function setPrizes(list) {
-    if (list === null) { await store.delete('prizes'); return prizes; }
+    const key = `prizes/${setOf(await readState()).id}`;
+    if (list === null) { await store.delete(key); return prizes; }
     const clean = (Array.isArray(list) ? list : []).slice(0, 3)
       .map((p) => {
         const text = String(p?.text ?? '').trim().slice(0, 120);
@@ -72,23 +76,25 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
         return logo ? { text, logo } : { text };
       })
       .filter((p) => p.text);
-    await store.setJSON('prizes', clean);
+    await store.setJSON(key, clean);
     return clean;
   }
 
   // One extra prize for a fixed place (e.g. 8th), shown after the podium
-  const getSpecial = async () => {
-    const saved = await store.get('special', { type: 'json' });
+  const getSpecial = async (state) => {
+    const own = state ? await store.get(`special/${setOf(state).id}`, { type: 'json' }) : null;
+    const saved = own && typeof own === 'object' ? own : await store.get('special', { type: 'json' });
     const sp = saved && typeof saved === 'object' ? saved : SPECIAL_PRIZE;
     return sp && sp.place > 3 && sp.text ? sp : null;
   };
   async function setSpecial(sp) {
-    if (sp === null) { await store.delete('special'); return; }
+    const key = `special/${setOf(await readState()).id}`;
+    if (sp === null) { await store.delete(key); return; }
     if (sp === undefined) return;
     const place = Math.max(0, Math.min(200, parseInt(sp?.place, 10) || 0));
     const text = String(sp?.text ?? '').trim().slice(0, 120);
     const logo = logoOk.has(sp?.logo) ? sp.logo : '';
-    await store.setJSON('special', logo ? { place, text, logo } : { place, text });
+    await store.setJSON(key, logo ? { place, text, logo } : { place, text });
   }
 
   const readState = async () => (await store.get('state', { type: 'json' })) || { phase: 'off' };
@@ -256,14 +262,14 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
 
   async function view(pid) {
     const state = await readState();
-    const base = { phase: state.phase, session: state.session || null, prizes: await getPrizes() };
+    const base = { phase: state.phase, session: state.session || null, prizes: await getPrizes(state) };
     if (state.phase !== 'off') base.game = setOf(state).title;
     if (state.phase === 'off' || state.phase === 'lobby') return base;
     if (state.phase === 'final') {
       const board = rank(await readScores(state.session));
       const me = board.findIndex((r) => r.pid === pid);
       // Top-3 players learn their place only when the host announces it on the big screen
-      const special = await getSpecial();
+      const special = await getSpecial(state);
       const isSpecial = special && me >= 0 && me + 1 === special.place;
       // While the extra prize is not drawn yet, nobody sees their place: otherwise the winner (and everyone else) could guess it
       const hidden = me >= 0 && ((me + 1 <= 3 && me + 1 < (state.podium ?? 1)) || (special && board.length >= special.place && !state.specialShown));
@@ -361,12 +367,12 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
 
   async function hostStatus() {
     const state = await readState();
-    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes(), prizeLogos: PRIZE_LOGOS, special: await getSpecial(), sets: setList };
+    if (state.phase === 'off') return { phase: 'off', prizes: await getPrizes(state), prizeLogos: PRIZE_LOGOS, special: await getSpecial(state), sets: setList };
     const players = await listJson(`s/${state.session}/p/`);
     const scores = await readScores(state.session);
     const out = {
       phase: state.phase,
-      prizes: await getPrizes(),
+      prizes: await getPrizes(state),
       prizeLogos: PRIZE_LOGOS,
       step: stepOf(state),
       session: state.session,
@@ -381,7 +387,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       media: R(state).flatMap((r) => r.questions.map(mediaOf)),
     };
     if (state.phase === 'final') { out.podium = state.podium ?? 1; out.specialShown = !!state.specialShown; }
-    out.special = await getSpecial();
+    out.special = await getSpecial(state);
     if (state.phase === 'lobby' || state.phase === 'final') return out;
     out.round = roundInfo(state);
     // What comes next, so the host screen can preload it
@@ -532,7 +538,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
   async function announceSpecial({ step } = {}) {
     const state = await readState();
     if (state.phase !== 'final' || (step && step !== stepOf(state)) || (state.podium ?? 1) > 1) return hostStatus();
-    if (await getSpecial()) await writeState({ ...state, specialShown: true });
+    if (await getSpecial(state)) await writeState({ ...state, specialShown: true });
     return hostStatus();
   }
 

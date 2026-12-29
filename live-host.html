@@ -1043,6 +1043,7 @@ ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
       h('div', { class: 'pz-box' },
         h('span', { class: 'eyebrow' }, 'Экран ведущего'),
         h('h2', {}, 'Призы за 1–3 места'),
+        S && S.game ? h('p', { class: 'pz-note', style: 'margin-top:-4px' }, `Для игры «${S.game}». У каждой игры свои призы — переключи игру в лобби, чтобы задать призы для другой.`) : null,
         rows.map(r => r.el),
         h('p', { class: 'pz-note' }, 'Пустая строка — приза за это место нет. Гости увидят изменения сразу, на телефонах и на подиуме в конце.'),
         h('span', { class: 'eyebrow', style: 'margin-top:8px' }, 'Спецприз за место (разыгрывается после подиума)'),
