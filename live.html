@@ -198,6 +198,9 @@ p { margin: 0; }
 .bwin { display: grid; gap: 6px; }
 .bwin p { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--card); font-size: 14px; }
 .bwin p b { color: var(--yellow); }
+.brules { margin: 0; padding: 12px 14px 12px 30px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: grid; gap: 6px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.brules b { color: var(--text); }
+.brules-t { font: 800 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 4px 0 -4px; }
 .bmsg { min-height: 1.4em; text-align: center; font-weight: 700; margin: 0; }
 .bmsg.bad { color: var(--pink); }
 .bmsg.good { color: var(--yellow); }
@@ -523,7 +526,15 @@ p { margin: 0; }
     show(
       h('div', { class: 'hud' }, h('span', { class: 'eyebrow' }, `Лото · песня ${Q.num} из ${Q.of}`), h('span', { class: 'muted', style: 'font-size:13px;white-space:nowrap' }, 'Слушай музыку в зале')),
       h('div', { class: 'bingo' }, cells),
-      btn, msg, win
+      btn, msg, win,
+      h('p', { class: 'brules-t' }, 'Правила'),
+      h('ul', { class: 'brules' },
+        h('li', {}, 'Узнал, кто поёт, и он есть на карточке — нажми на него.'),
+        h('li', {}, h('b', {}, 'Закрыл все 24 клетки — жми «Лото!»'), '. Кто первый, тот и выиграл: 1 место, игра заканчивается.'),
+        h('li', {}, h('b', {}, '2 и 3 место'), ' — у кого больше верных отметок. Поровну — выше тот, кто отметил быстрее.'),
+        h('li', {}, 'Отметка исполнителя, который ещё не звучал, отнимает одну верную. «Лото!» с такой отметкой не засчитают, и следующие 3 песни заявить нельзя.'),
+        h('li', {}, 'Нет исполнителя на карточке — так бывает: на ней 24 из ' + Q.of + ' песен.')
+      )
     );
     updateBingo(st);
   }

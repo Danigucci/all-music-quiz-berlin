@@ -278,6 +278,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
 .bwin.got span { color: var(--yellow); }
 .bwin b small { font-weight: 600; color: var(--muted); }
 .bhint { color: var(--muted); font-size: calc(var(--u)*1.8); margin-top: calc(var(--u)*1.2); }
+ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
 </style>
 <link rel="icon" type="image/png" href="brand/music-favicon.png">
 <link rel="apple-touch-icon" href="brand/music-apple-touch-icon.png">
@@ -664,7 +665,7 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
       h('div', { class: 'q-right' },
         h('span', { class: 'eyebrow' }, q.kind === 'bingo' ? `${st.round.title} · песня ${q.num} из ${q.of}` : `${st.round.title} · ${q.num}/${q.of}`),
         h('h2', {}, q.prompt),
-        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('p', { class: 'bhint' }, 'Узнал, кто поёт, и он есть на карточке — отметь. Закрыл всю карточку — жми «Лото!» на телефоне.')] : optTiles(st, false),
+        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('ul', { class: 'bhint brules' }, h('li', {}, 'Узнал, кто поёт, и он есть на карточке — отметь.'), h('li', {}, 'Закрыл всю карточку — жми «Лото!»: первый выигрывает, игра заканчивается.'), h('li', {}, '2 и 3 место — больше всех верных отметок, поровну — кто быстрее.'), h('li', {}, 'Отметка наугад отнимает одну верную и блокирует «Лото!» на 3 песни.'))] : optTiles(st, false),
         q.kind === 'bingo' ? null : h('p', { class: 'answered', id: 'answered' })
       )
     ));
@@ -704,7 +705,8 @@ button.name:hover { border-color: #ff6b6b; text-decoration: line-through; }
         h('div', { class: 'rv-left' },
           h('span', { class: 'eyebrow' }, `${st.round.title} · песня ${st.question.num} из ${st.question.of}`),
           h('h2', {}, st.bingo && st.bingo.full ? 'Карточка закрыта — у нас победитель!' : 'Песня ещё играет — успевай отметить'),
-          bingoPanel(st)
+          bingoPanel(st),
+          h('p', { class: 'bhint' }, 'Закрыл всю карточку — жми «Лото!». 2 и 3 место — у кого больше верных отметок.')
         ),
         h('div', { class: 'rv-right' },
           h('span', { class: 'eyebrow' }, 'Осталось песен'),
