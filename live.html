@@ -470,14 +470,14 @@ p { margin: 0; }
   function updateBingo(st) {
     if (!bEls) return;
     const B = st.bingo;
-    bEls.win.replaceChildren(...[winLine('Вся карточка:', B.full), winLine('1-я линия:', B.line), winLine('2-я линия:', B.line2)].filter(Boolean));
+    bEls.win.replaceChildren(...[winLine('Вся карточка:', B.full)].filter(Boolean));
     const done = B.mine.full || !!B.full;
     bEls.btn.disabled = done || B.cooldown > 0;
     bEls.btn.textContent = B.mine.full ? 'Карточка закрыта — победа!' : B.full ? 'Игра окончена' : B.cooldown > 0 ? `«Лото!» через ${B.cooldown} ${plural(B.cooldown, 'песню', 'песни', 'песен')}` : 'Лото!';
     // A new winner: confetti for me, a note for everyone
-    const sig = [B.line, B.line2, B.full].map((w) => w ? w.name + w.team : '').join('|');
+    const sig = B.full ? B.full.name + B.full.team : '';
     if (sig !== bSeen) {
-      if (bSeen && (B.mine.full || B.mine.line) && typeof confetti === 'function') confetti({ particleCount: 140, spread: 90, startVelocity: 40, origin: { y: 0.4 }, colors: ['#ffb3d9', '#ff4fa3', '#22d6e8', '#ffffff'] });
+      if (bSeen && B.mine.full && typeof confetti === 'function') confetti({ particleCount: 140, spread: 90, startVelocity: 40, origin: { y: 0.4 }, colors: ['#ffb3d9', '#ff4fa3', '#22d6e8', '#ffffff'] });
       bSeen = sig;
     }
     bEls.msg.className = 'bmsg ' + bMsg.cls;
@@ -505,13 +505,11 @@ p { margin: 0; }
         while (bSending) await new Promise((r) => setTimeout(r, 100));
         const r = await post('claim', { pid });
         bMsg = r.ok
-          ? { text: r.data.won === 'full' ? 'ЛОТО! Вся карточка — ты выиграл игру!' : 'Линия засчитана — у тебя приз!', cls: 'good' }
+          ? { text: 'ЛОТО! Вся карточка — ты выиграл игру!', cls: 'good' }
           : { text: ({
-              no_line: 'Пока нет полной линии — ряда, столбца или диагонали.',
+              no_full: 'Карточка ещё не закрыта — нужно отметить все 24 клетки.',
               false_marks: 'На карточке отмечены исполнители, которые ещё не звучали. «Лото!» не засчитано, следующие 3 песни заявить нельзя.',
               cooldown: 'Пока нельзя — штраф за неверные отметки.',
-              line_taken: 'Обе линии уже собрали — теперь собирай всю карточку!',
-              already_line: 'Линия у тебя уже есть — собирай всю карточку!',
               full_taken: 'Карточку уже закрыли — игра окончена.',
               closed: 'Сейчас заявить нельзя.',
             })[r.data.error] || 'Не получилось — попробуй ещё раз.', cls: 'bad' };
@@ -545,7 +543,7 @@ p { margin: 0; }
         h('p', { class: 'muted' }, 'Твоё место'),
         h('div', { class: 'bigplace grad-text', style: 'background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent' }, m.place),
         st.kind === 'bingo'
-          ? h('p', {}, `из ${st.players} · ${m.bonus === 3 ? 'вся карточка! · ' : m.bonus ? 'линия · ' : ''}${m.correct} ${plural(m.correct, 'песня найдена', 'песни найдено', 'песен найдено')}`)
+          ? h('p', {}, `из ${st.players} · ${m.bonus === 3 ? 'вся карточка! · ' : ''}${m.correct} ${plural(m.correct, 'верная отметка', 'верные отметки', 'верных отметок')}`)
           : h('p', {}, `из ${st.players} · ${m.correct} из ${st.total} верных · ${fmtTime(m.time)}`),
         prize ? h('div', { class: 'my-prize' },
           prize.logo ? h('img', { src: prize.logo, alt: '' }) : null,
