@@ -665,7 +665,7 @@ ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
       h('div', { class: 'q-right' },
         h('span', { class: 'eyebrow' }, q.kind === 'bingo' ? `${st.round.title} · песня ${q.num} из ${q.of}` : `${st.round.title} · ${q.num}/${q.of}`),
         h('h2', {}, q.prompt),
-        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('ul', { class: 'bhint brules' }, h('li', {}, 'Узнал, кто поёт, и он есть на карточке — отметь.'), h('li', {}, 'Закрыл всю карточку — жми «Лото!»: первый выигрывает, игра заканчивается.'), h('li', {}, '2 и 3 место — больше всех верных отметок, поровну — кто быстрее.'), h('li', {}, 'Отметка наугад отнимает одну верную и блокирует «Лото!» на 3 песни.'))] : optTiles(st, false),
+        q.kind === 'timeline' ? tlBoard() : q.kind === 'bingo' ? [bingoPanel(st), h('ul', { class: 'bhint brules' }, h('li', {}, 'Узнал, кто поёт, и он есть на карточке — отметь, пока песня играет.'), h('li', {}, 'Закрыл всю карточку — жми «Лото!»: первый выигрывает, игра заканчивается.'), h('li', {}, '2 и 3 место — больше всех верных отметок, поровну — кто быстрее.'), h('li', {}, 'Отметка наугад или после ответа отнимает одну верную и блокирует «Лото!» на 3 песни.'))] : optTiles(st, false),
         q.kind === 'bingo' ? null : h('p', { class: 'answered', id: 'answered' })
       )
     ));
@@ -704,9 +704,10 @@ ul.bhint { padding-left: 1.2em; display: grid; gap: .35em; line-height: 1.3; }
       show(h('div', { class: 'rv' },
         h('div', { class: 'rv-left' },
           h('span', { class: 'eyebrow' }, `${st.round.title} · песня ${st.question.num} из ${st.question.of}`),
-          h('h2', {}, st.bingo && st.bingo.full ? 'Карточка закрыта — у нас победитель!' : 'Песня ещё играет — успевай отметить'),
+          h('span', { class: 'eyebrow', style: 'margin-top:calc(var(--u)*1.2);color:var(--muted)' }, 'Исполнитель'),
+          h('h2', { class: 'grad-text', style: 'font-size:calc(var(--u)*6)' }, R.a || '—'),
           bingoPanel(st),
-          h('p', { class: 'bhint' }, 'Закрыл всю карточку — жми «Лото!». 2 и 3 место — у кого больше верных отметок.')
+          h('p', { class: 'bhint' }, 'Отметки после ответа не засчитываются. Закрыл всю карточку — жми «Лото!».')
         ),
         h('div', { class: 'rv-right' },
           h('span', { class: 'eyebrow' }, 'Осталось песен'),

@@ -147,6 +147,14 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     return { line: line || null, line2: line2 || null, full: full || null };
   };
   const pub = (w) => (w ? { name: w.name, team: w.team, num: w.num } : null);
+  // A mark counts only if it was made while that song was playing (the artist is shown after the song).
+  // Phones learn about the end a moment late, so a short grace period is allowed.
+  const MARK_GRACE_MS = 2000;
+  const windowsOf = (state) => {
+    const plan = state.plan[state.round], st = state.songAt || [], en = state.songEnd || [];
+    return new Map(st.map((t, i) => [plan[i].qi, [t, en[i] != null ? en[i] + MARK_GRACE_MS : Infinity]]));
+  };
+  const markOk = (win, qi, t) => { const w = win.get(qi); return !!w && t >= w[0] && t <= w[1]; };
   const hitsOf = (card, marks, played) => card.map((qi, c) => qi === null || (marks.has(c) && played.has(qi)));
 
   async function bingoScores(state, scores, players) {
@@ -154,8 +162,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const played = playedOf(state);
     const w = await getWinners(state.session);
     const marks = await listJson(`s/${state.session}/bm/`);
-    // When each song started, to know when a right mark could first be made
-    const songAt = new Map(state.plan[state.round].slice(0, (state.songAt || []).length).map((x, i) => [x.qi, state.songAt[i]]));
+    const win = windowsOf(state);
     const t0 = (state.songAt || [])[0] || 0;
     for (const [pid, p] of Object.entries(players)) {
       const s = scores[pid] || { correct: 0, time: 0, joinedAt: p.joinedAt };
@@ -170,7 +177,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       for (const c of m) {
         const qi = card[c];
         if (qi == null) continue;
-        if (played.has(qi)) { right += 1; last = Math.max(last, Math.max(at[c] || 0, songAt.get(qi) || 0)); }
+        if (markOk(win, qi, at[c] || 0)) { right += 1; last = Math.max(last, at[c] || 0); }
         else wrong += 1;
       }
       s.correct = Math.max(0, right - wrong);
@@ -223,10 +230,13 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const pen = await store.get(penKey, { type: 'json' });
     if (pen && num < pen.until) return { status: 409, body: { error: 'cooldown', left: pen.until - num } };
     const card = cardOf(state.session, pid, round);
-    const marks = await readMarks(state.session, pid);
-    const played = playedOf(state);
-    // A song marked before it was played: the claim fails and the next 3 songs give no new chance (no hint which mark was wrong)
-    if ([...marks].some((c) => card[c] != null && !played.has(card[c]))) {
+    const rec = (await store.get(`s/${state.session}/bm/${pid}`, { type: 'json' })) || {};
+    const marks = new Set(rec.marks || []);
+    const at = rec.at || {};
+    const win = windowsOf(state);
+    const played = new Set([...marks].filter((c) => card[c] != null && markOk(win, card[c], at[c] || 0)).map((c) => card[c]));
+    // A mark made before the song played or after its artist was shown: the claim fails and the next 3 songs give no new chance
+    if ([...marks].some((c) => card[c] != null && !markOk(win, card[c], at[c] || 0))) {
       await store.setJSON(penKey, { until: num + 3 });
       return { status: 409, body: { error: 'false_marks', left: 3 } };
     }
@@ -301,7 +311,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
     const last = scores[pid]?.last;
     const { src } = current(state);
     if (isBingo(round)) {
-      out.reveal = { bingo: true };
+      out.reveal = { bingo: true, a: splitSong(src.a).a || splitSong(src.a).t };
       out.me = place < 0 ? null : { place: place + 1, correct: board[place].correct };
       if (PID_RE.test(pid || '')) out.bingo = await bingoView(state, pid, round);
       out.players = board.length;
@@ -403,7 +413,7 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       const { blobs } = await store.list({ prefix: `s/${state.session}/a/${key}/` });
       out.answered = blobs.length;
     } else {
-      out.reveal = isBingo(round) ? { bingo: true } : { correct, a: src.a, info: src.info, year: src.year, timeline: isTimeline(round), ...state.stats };
+      out.reveal = isBingo(round) ? { bingo: true, a: splitSong(src.a).a || splitSong(src.a).t } : { correct, a: src.a, info: src.info, year: src.year, timeline: isTimeline(round), ...state.stats };
     }
     out.now = now();
     return out;
@@ -461,8 +471,9 @@ export function createLive(store, { now = Date.now, random = Math.random, sets =
       readScores(state.session),
     ]);
     if (isBingo(round)) {
-      await store.setJSON(`s/${state.session}/scores`, await bingoScores(state, scores, players));
-      await writeState({ ...state, phase: 'reveal', revealed: state.revealed + 1, stats: { counts: [0, 0, 0, 0], right: 0, answered: 0 } });
+      const ended = { ...state, songEnd: [...(state.songEnd || []), now()] };
+      await store.setJSON(`s/${state.session}/scores`, await bingoScores(ended, scores, players));
+      await writeState({ ...ended, phase: 'reveal', revealed: state.revealed + 1, stats: { counts: [0, 0, 0, 0], right: 0, answered: 0 } });
       return hostStatus();
     }
     const counts = [0, 0, 0, 0];
