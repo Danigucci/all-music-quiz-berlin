@@ -349,6 +349,44 @@ export const BINGO_ROUND = {
   questions: XMAS_TIMELINE_ROUND.questions,
 };
 
+// The second bingo: guilty-pleasure ("кринж") hits
+export const CRINGE_BINGO_ROUND = {
+  ...BINGO_ROUND,
+  id: 'cringe', title: 'Кринж-лото',
+  questions: [
+    { media: 'live/audio/k01.mp4', gain: 0.79, a: 'MC Zali — Делай оп' },
+    { media: 'live/audio/k02.mp4', gain: 1.08, a: 'Mainstream One — Секс и виски' },
+    { media: 'live/audio/k03.mp4', gain: 0.75, a: 'Mia Boyka & T-Killah — Мама не в курсе' },
+    { media: 'live/audio/k04.mp4', gain: 0.75, a: 'Базиль — Ай-яй-я' },
+    { media: 'live/audio/k05.mp4', gain: 0.94, a: 'Балаган Лимитед — Чё те надо?' },
+    { media: 'live/audio/k06.mp4', gain: 0.72, a: 'Деревня Дураков — Хард-метал медведь' },
+    { media: 'live/audio/k07.mp4', gain: 0.79, a: 'Пневмослон — Ёбу дал' },
+    { media: 'live/audio/k08.mp4', gain: 2.32, a: 'Ялла — Музыкальная чайхана' },
+    { media: 'live/audio/k09.mp4', gain: 0.82, a: 'Голос Омерики — Тёплая китайская куртка' },
+    { media: 'live/audio/k10.mp4', gain: 1.11, a: 'Кармэн — Дели' },
+    { media: 'live/audio/k11.mp4', gain: 0.65, a: 'Дискотека Авария — Суровый рэп' },
+    { media: 'live/audio/k12.mp4', gain: 1.05, a: 'Scooter — How Much Is the Fish?' },
+    { media: 'live/audio/k13.mp4', gain: 1.36, a: 'Мурат Насыров — Мальчик хочет в Тамбов' },
+    { media: 'live/audio/k14.mp4', gain: 0.8, a: 'Ногу Свело! — Из Алма-Аты' },
+    { media: 'live/audio/k15.mp4', gain: 1.07, a: 'Гарик Кричевский — Кияночка' },
+    { media: 'live/audio/k16.mp4', gain: 1.74, a: 'Аркадий Укупник — Никогда не женюсь' },
+    { media: 'live/audio/k17.mp4', gain: 0.81, a: 'Артур Пирожков — Какчелентано' },
+    { media: 'live/audio/k18.mp4', gain: 0.92, a: 'Борис Моисеев — Голубая луна' },
+    { media: 'live/audio/k19.mp4', gain: 1.1, a: 'Кай Метов — Вспомни меня' },
+    { media: 'live/audio/k20.mp4', gain: 0.73, a: 'Карамель — Нам тарарам' },
+    { media: 'live/audio/k21.mp4', gain: 1.72, a: 'Профессор Лебединский — Я убью тебя, лодочник' },
+    { media: 'live/audio/k22.mp4', gain: 0.67, a: 'Alex C. feat. Yass — Du hast den schönsten Arsch der Welt' },
+    { media: 'live/audio/k23.mp4', gain: 1.33, a: 'Army of Lovers — Crucified' },
+    { media: 'live/audio/k24.mp4', gain: 1.01, a: 'Baby Lasagna — Rim Tim Tagi Dim' },
+    { media: 'live/audio/k25.mp4', gain: 0.72, a: 'Käärijä — Cha Cha Cha' },
+    { media: 'live/audio/k26.mp4', gain: 0.7, a: 'Michel Teló — Ai Se Eu Te Pego' },
+    { media: 'live/audio/k27.mp4', gain: 1.51, a: 'Parvati Khan — Jimmy Jimmy Jimmy Aaja' },
+    { media: 'live/audio/k28.mp4', gain: 0.84, a: 'Severina — Brad Pitt' },
+    { media: 'live/audio/k29.mp4', gain: 0.72, a: 'Tommy Cash — Espresso Macchiato' },
+    { media: 'live/audio/k30.mp4', gain: 0.79, a: 'Vengaboys — We Like to Party!' },
+  ],
+};
+
 export const HITS10_ROUNDS = [
   {
     id: 'hits10f', kind: 'audio', title: 'Зарубежные хиты 2010–2025',
@@ -401,6 +439,7 @@ export const SETS = [
   { id: 'hits10', title: 'Хиты 2010–2025 (30 песен)', rounds: HITS10_ROUNDS },
   { id: 'xmas', title: 'Рождество и Новый год (Hitster, 30 песен)', rounds: [XMAS_TIMELINE_ROUND] },
   { id: 'bingo', title: 'Музыкальное лото (30 новогодних песен)', rounds: [BINGO_ROUND] },
+  { id: 'cringe', title: 'Кринж-лото (30 песен)', rounds: [CRINGE_BINGO_ROUND] },
   { id: 'world', title: 'Вокруг света (Hitster, 30 песен)', rounds: [WORLD_TIMELINE_ROUND] },
   { id: 'alphabet', title: 'Музыкальный алфавит', rounds: ALPHABET_ROUNDS },
   { id: 'timeline', title: 'Лента времени (Hitster)', rounds: [TIMELINE_ROUND] },
