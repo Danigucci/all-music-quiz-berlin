@@ -3,7 +3,7 @@
 <header class="top"><div class="wrap nav"><a class="brand" href="../index.html">KAIFZEIT<small>BERLIN · MUSIC QUIZ</small></a><nav class="navlinks" id="navigation" aria-label="Навигация"><a href="index.html#schedule">Ближайшие игры</a><a href="register.html">Запись</a><a href="results.html">Результаты</a><a href="seasons.html" aria-current=page>Сезоны</a><a href="playlists.html">Плейлисты</a><a href="index.html#social">Соцсети</a></nav><a class="switch" href="../sport/index.html">Sport <span class="arr">→</span></a><a class="button small" href="register.html">Хочу на игру</a><button class="menu" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false">Меню</button></div></header>
 <main><section class="page-head wrap"><div class="eyebrow">Сезонный зачёт</div><h1>Кто лучше всех <span style="color:var(--pink)">в сезоне</span></h1><p class=lead>Четыре сезона в году: осень, зима, весна и лето. В последней игре каждого сезона определяется лучшая команда сезона, которая получает суперприз.</p></section>
 <section class="section wrap"><div class="tabs" role="tablist" id="tabs"></div><div id="info" style="margin-bottom:28px"></div><div id="tbl"></div>
-<p class="note" style="margin-top:16px">Сначала считаются победы в играх, при равенстве — сумма очков.</p></section></main>
+<p class="note" style="margin-top:16px">Место в сезоне определяет сумма очков за все игры сезона. При равенстве очков выше команда с большим числом побед.</p></section></main>
 <footer class="foot wrap"><div class="footer"><a class="brand" href="../index.html">KAIFZEIT</a><a href="../music/index.html">Музыкальный квиз</a><a href="../sport/index.html">Спортивный квиз</a><a href="../music/playlists.html">Плейлисты</a><a href="https://instagram.com/kaifzeitmusic">Instagram</a><a href="https://t.me/kaifzeitquiz">Telegram</a></div>
 <div class="footer-bottom"><span>© 2026 KAIFZEIT Berlin</span><a href="../info/impressum.html">Импрессум</a><a href="../info/datenschutz.html">Конфиденциальность</a><a href="../info/teilnahmebedingungen.html">Условия участия</a></div></footer>
 <script>
@@ -12,7 +12,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const R=gameResults,M=gameMeta,S=seasons;
 function standings(s){const T={};const played=s.games.filter(g=>R[g]);played.forEach(g=>R[g].forEach(r=>{const k=r.team.trim().toLowerCase().replace(/\s+/g,' ');
  const t=T[k]||(T[k]={team:r.team,wins:0,games:0,points:0});t.team=r.team;t.games++;t.points+=r.total;if(r.place===1)t.wins++}));
- const rows=Object.values(T).sort((a,b)=>b.wins-a.wins||b.points-a.points||a.team.localeCompare(b.team,'ru'));let prev=null,pl=0;
+ const rows=Object.values(T).sort((a,b)=>b.points-a.points||b.wins-a.wins||a.team.localeCompare(b.team,'ru'));let prev=null,pl=0;
  rows.forEach((r,i)=>{if(!prev||prev.wins!==r.wins||prev.points!==r.points)pl=i+1;r.place=pl;prev=r});return{rows,played:played.length}}
 function show(id){const s=S.find(x=>x.id===id),st=standings(s);history.replaceState(null,'','#'+id);
  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.id===id)));
